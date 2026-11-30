@@ -4,6 +4,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { authService } from '../../services/authService';
 import App from '../../App';
 import Account from './Account';
+import { mapApiError } from '../../utils/errorMapper';
 
 vi.mock('../../services/authService', () => ({
   authService: { exportOwnData: vi.fn() },
@@ -31,6 +32,31 @@ const staleConsentUser = {
   data_usage: true,
   consent_version: 'v0.9',
 };
+
+describe('Account profile errors', () => {
+  it('announces which profile field to review and preserves the entered value', async () => {
+    const user = userEvent.setup();
+    const authContext = createAuthenticatedContext();
+    authContext.user = { ...authContext.user, date_of_birth: '2000-01-01', phone: '+15551234567' };
+    authContext.updateProfile.mockRejectedValueOnce(mapApiError({
+      response: {
+        status: 422,
+        data: {
+          error: { details: [{ loc: ['body', 'phone'], msg: 'Raw validation text' }] },
+        },
+      },
+    }));
+    renderWithProviders(<Account />, { authContext });
+
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check these fields and try again: Phone.');
+    const phone = screen.getByLabelText(/^phone$/i);
+    expect(phone).toHaveValue('+15551234567');
+    await user.clear(phone);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
 
 describe('Account consent status', () => {
   it.each([

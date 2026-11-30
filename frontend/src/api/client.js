@@ -121,13 +121,12 @@ apiClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.code === 'ECONNABORTED') {
-      showErrorToast('errors.timeout');
-    }
-
     if (!error.response) {
-      showErrorToast('errors.network');
-      return Promise.reject({ ...mapApiError(error), originalError: error });
+      const mapped = mapApiError(error);
+      if (!originalRequest?.suppressToast) {
+        showErrorToast(mapped.messageKey);
+      }
+      return Promise.reject({ ...mapped, originalError: error });
     }
 
     const { status } = error.response;

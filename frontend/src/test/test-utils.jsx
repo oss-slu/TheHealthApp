@@ -1,3 +1,4 @@
+import errorsEn from '../../public/locales/en/errors.json';
 import React from 'react';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -130,6 +131,7 @@ testI18n.use(initReactI18next).init({
       },
 
       errors: {
+        ...errorsEn,
         generic: 'Something went wrong',
         boundaryTitle: 'Something went wrong',
         boundaryDescription: 'We encountered an unexpected error.',

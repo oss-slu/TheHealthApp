@@ -17,10 +17,13 @@ const messageIncludes = (message, search) =>
 
 export const mapApiError = (error) => {
   if (!error.response) {
-    return {
-      messageKey: 'errors.network',
-      message: 'Network error. Check your connection.',
-    };
+    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+      return { messageKey: 'errors.timeout', message: 'The request took too long. Please retry.' };
+    }
+    if (error.request || error.code === 'ERR_NETWORK') {
+      return { messageKey: 'errors.network', message: 'Network error. Check your connection.' };
+    }
+    return { messageKey: 'errors.generic', message: 'Something went wrong. Please try again.' };
   }
 
   const { status, data } = error.response;
@@ -35,7 +38,10 @@ export const mapApiError = (error) => {
     };
   }
 
-  if (status === 409 && messageIncludes(backendMessage, 'username already exists')) {
+  if (status === 409 && (
+    errorDetail.code === 'DUPLICATE_USERNAME' ||
+    messageIncludes(backendMessage, 'username already exists')
+  )) {
     return {
       messageKey: 'errors.usernameExists',
       message: backendMessage,
@@ -43,7 +49,10 @@ export const mapApiError = (error) => {
     };
   }
 
-  if (status === 409 && messageIncludes(backendMessage, 'phone number is already in use')) {
+  if (status === 409 && (
+    errorDetail.code === 'DUPLICATE_PHONE' ||
+    messageIncludes(backendMessage, 'phone number is already in use')
+  )) {
     return {
       messageKey: 'errors.phoneExists',
       message: backendMessage,
@@ -51,7 +60,7 @@ export const mapApiError = (error) => {
     };
   }
 
-  const messageKey = STATUS_KEY_MAP[status] || errorDetail.code || 'errors.generic';
+  const messageKey = STATUS_KEY_MAP[status] || 'errors.generic';
 
   return {
     messageKey,

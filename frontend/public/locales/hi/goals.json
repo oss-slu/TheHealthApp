@@ -1,0 +1,28 @@
+{
+  "types": {
+    "steps": "कदम",
+    "exercise": "व्यायाम",
+    "water": "पानी",
+    "sleep": "नींद",
+    "medication": "दवा",
+    "custom": "कस्टम"
+  },
+  "frequencies": {
+    "daily": "दैनिक",
+    "weekly": "साप्ताहिक",
+    "monthly": "मासिक"
+  },
+  "statuses": {
+    "active": "सक्रिय",
+    "paused": "रुका हुआ",
+    "completed": "पूरा हुआ",
+    "archived": "संग्रहीत"
+  },
+  "units": {
+    "steps": "कदम",
+    "minutes": "मिनट",
+    "ml": "मि.ली.",
+    "hours": "घंटे",
+    "doses": "खुराक"
+  }
+}

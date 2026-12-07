@@ -129,9 +129,6 @@ from .models import (
     HealthEventSource,
     NextActionDismissalCreate,
     GoalDocument,
-    GoalCreate,
-    GoalUpdate,
-    GoalResponse,
 )
 from .integrations import PROVIDERS, get_provider, unsupported_types
 from .risk_calculator import calculate_health_risk

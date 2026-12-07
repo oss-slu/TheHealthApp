@@ -1,9 +1,10 @@
+import math
 import uuid
 import re
 from beanie import Document, Indexed
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, computed_field, field_validator, model_validator
 from enum import Enum
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Optional, Annotated, Generic, TypeVar, Any, Literal
 from pymongo import IndexModel
 
@@ -959,7 +960,7 @@ class MedicationReminderResponse(BaseModel):
         from_attributes = True
 
 
-# --- Goal Management Schemas (#184) ---
+# --- Goals (#184). The rules below are documented in docs/goal-definitions.md. ---
 class GoalTypeEnum(str, Enum):
     steps = "steps"
     exercise = "exercise"
@@ -982,85 +983,212 @@ class GoalStatusEnum(str, Enum):
     archived = "archived"
 
 
+# Every built-in goal type has one fixed unit. Only custom goals name their own.
+GOAL_TYPE_UNITS: dict[GoalTypeEnum, str] = {
+    GoalTypeEnum.steps: "steps",
+    GoalTypeEnum.exercise: "minutes",
+    GoalTypeEnum.water: "ml",
+    GoalTypeEnum.sleep: "hours",
+    GoalTypeEnum.medication: "doses",
+}
+
+# Largest plausible target for one day; weekly and monthly limits scale by
+# GOAL_FREQUENCY_DAYS. These reject typos, they are not health advice.
+GOAL_MAX_DAILY_TARGET: dict[GoalTypeEnum, float] = {
+    GoalTypeEnum.steps: 100_000,
+    GoalTypeEnum.exercise: 1_440,
+    GoalTypeEnum.water: 10_000,
+    GoalTypeEnum.sleep: 24,
+    GoalTypeEnum.medication: 50,
+    GoalTypeEnum.custom: 1_000_000,
+}
+
+GOAL_FREQUENCY_DAYS: dict[GoalFrequencyEnum, int] = {
+    GoalFrequencyEnum.daily: 1,
+    GoalFrequencyEnum.weekly: 7,
+    GoalFrequencyEnum.monthly: 31,
+}
+
+GoalTitle = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+]
+GoalUnit = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)
+]
+GoalTarget = Annotated[float, Field(gt=0, allow_inf_nan=False)]
+GoalProgress = Annotated[float, Field(ge=0, allow_inf_nan=False)]
+
+
+def validate_goal_definition(
+    goal_type: GoalTypeEnum,
+    target_value: float,
+    unit: Optional[str],
+    frequency: GoalFrequencyEnum,
+) -> str:
+    """Check a goal's unit and target together and return its unit.
+
+    Run this on the merged values whenever a goal is created or updated.
+    """
+    expected_unit = GOAL_TYPE_UNITS.get(goal_type)
+    if expected_unit is None:
+        if not unit:
+            raise ValueError("Custom goals must name a unit")
+        resolved_unit = unit
+    elif unit is not None and unit != expected_unit:
+        raise ValueError(f"{goal_type.value} goals are measured in {expected_unit}")
+    else:
+        resolved_unit = expected_unit
+
+    max_target = GOAL_MAX_DAILY_TARGET[goal_type] * GOAL_FREQUENCY_DAYS[frequency]
+    if target_value > max_target:
+        raise ValueError(
+            f"A {frequency.value} {goal_type.value} target cannot exceed "
+            f"{max_target:g} {resolved_unit}"
+        )
+    return resolved_unit
+
+
+def goal_period_bounds(frequency: GoalFrequencyEnum, on: date) -> tuple[date, date]:
+    """Return the first and last day of the period that contains ``on``.
+
+    Daily periods are one calendar day, weekly periods run Monday to Sunday,
+    and monthly periods are calendar months. ``on`` is the user's local date.
+    """
+    if frequency == GoalFrequencyEnum.daily:
+        return on, on
+    if frequency == GoalFrequencyEnum.weekly:
+        start = on - timedelta(days=on.weekday())
+        return start, start + timedelta(days=6)
+    start = on.replace(day=1)
+    next_month = (start + timedelta(days=32)).replace(day=1)
+    return start, next_month - timedelta(days=1)
+
+
+def goal_target_met(current_value: float, target_value: float) -> bool:
+    return current_value >= target_value
+
+
+def goal_progress_percentage(current_value: float, target_value: float) -> int:
+    """Whole-number progress, capped at 100.
+
+    Rounded down so a goal never shows 100% before its target is met.
+    """
+    return min(100, math.floor(current_value * 100 / target_value))
+
+
+def _validate_goal_dates(start_date: Optional[date], end_date: Optional[date]) -> None:
+    if start_date and end_date and end_date < start_date:
+        raise ValueError("end_date must be on or after start_date")
+
+
 class GoalDocument(Document):
-    """Database model for user goals."""
+    """A user's goal. ``current_value`` is progress in the current period."""
+
     id: uuid.UUID = Field(default_factory=uuid.uuid4)
-    user_id: uuid.UUID = Indexed()
-    
-    title: str = Field(min_length=1, max_length=100)
+    user_id: Annotated[uuid.UUID, Indexed()]
+
+    title: GoalTitle
     goal_type: GoalTypeEnum
-    target_value: float = Field(gt=0, description="Target value to achieve")
-    unit: str = Field(min_length=1, max_length=20, description="e.g. steps, mins, ml, hours")
+    target_value: GoalTarget
+    unit: GoalUnit
     frequency: GoalFrequencyEnum
-    
-    start_date: datetime = Field(default_factory=datetime.utcnow)
-    end_date: Optional[datetime] = None
-    
-    current_value: float = Field(default=0.0, ge=0)
+
+    start_date: date
+    end_date: Optional[date] = None
+
+    current_value: GoalProgress = 0.0
     status: GoalStatusEnum = GoalStatusEnum.active
-    
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     class Settings:
         name = "goals"
 
 
 class GoalCreate(BaseModel):
-    """Schema for defining and creating a new goal."""
-    title: str = Field(..., min_length=1, max_length=100)
+    """A new goal. ``unit`` may be left out for built-in goal types."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: GoalTitle
     goal_type: GoalTypeEnum
-    target_value: float = Field(..., gt=0)
-    unit: str = Field(..., min_length=1, max_length=20)
+    target_value: GoalTarget
+    unit: Optional[GoalUnit] = None
     frequency: GoalFrequencyEnum
-    start_date: Optional[datetime] = None
-    end_date: Optional[datetime] = None
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
 
     @model_validator(mode="after")
-    def validate_dates(self):
-        if self.start_date and self.end_date and self.end_date < self.start_date:
-            raise ValueError("end_date must be greater than or equal to start_date")
+    def validate_goal(self):
+        self.unit = validate_goal_definition(
+            self.goal_type, self.target_value, self.unit, self.frequency
+        )
+        _validate_goal_dates(self.start_date, self.end_date)
         return self
 
 
 class GoalUpdate(BaseModel):
-    """Schema for updating goal targets, rules, or status."""
-    title: Optional[str] = Field(None, min_length=1, max_length=100)
-    target_value: Optional[float] = Field(None, gt=0)
-    unit: Optional[str] = Field(None, min_length=1, max_length=20)
+    """A partial update. Send ``end_date: null`` to remove the end date.
+
+    The API must re-run validate_goal_definition and the date rule on the
+    merged goal, because one field alone cannot be checked against the
+    stored values.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: Optional[GoalTitle] = None
+    target_value: Optional[GoalTarget] = None
+    unit: Optional[GoalUnit] = None
     frequency: Optional[GoalFrequencyEnum] = None
-    current_value: Optional[float] = Field(None, ge=0)
+    current_value: Optional[GoalProgress] = None
     status: Optional[GoalStatusEnum] = None
-    end_date: Optional[datetime] = None
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def reject_nulls(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            nulls = sorted(
+                key for key, value in data.items()
+                if value is None and key != "end_date"
+            )
+            if nulls:
+                raise ValueError(f"{', '.join(nulls)} cannot be null")
+        return data
+
+    @model_validator(mode="after")
+    def validate_dates(self):
+        _validate_goal_dates(self.start_date, self.end_date)
+        return self
 
 
 class GoalResponse(BaseModel):
-    """Schema for returning goal details with completion status."""
+    """A goal with its progress in the current period."""
+
+    model_config = ConfigDict(from_attributes=True)
+
     id: uuid.UUID
-    user_id: uuid.UUID
     title: str
     goal_type: GoalTypeEnum
     target_value: float
     unit: str
     frequency: GoalFrequencyEnum
-    start_date: datetime
-    end_date: Optional[datetime] = None
+    start_date: date
+    end_date: Optional[date] = None
     current_value: float = 0.0
-    status: GoalStatusEnum = GoalStatusEnum.active
-    is_completed: bool = False
-    progress_percentage: float = 0.0
+    status: GoalStatusEnum
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    @computed_field
+    @property
+    def target_met(self) -> bool:
+        return goal_target_met(self.current_value, self.target_value)
 
-    @model_validator(mode="after")
-    def compute_completion(self):
-        if self.target_value and self.target_value > 0:
-            val = self.current_value or 0.0
-            pct = round((val / self.target_value) * 100, 1)
-            self.progress_percentage = min(pct, 100.0)
-            if val >= self.target_value:
-                self.is_completed = True
-        return self
+    @computed_field
+    @property
+    def progress_percentage(self) -> int:
+        return goal_progress_percentage(self.current_value, self.target_value)

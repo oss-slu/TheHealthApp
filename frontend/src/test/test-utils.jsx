@@ -1,23 +1,32 @@
 import React from 'react';
 import { render } from '@testing-library/react';
-import { BrowserRouter, MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
 import { I18nextProvider } from 'react-i18next';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { AuthContext } from '../context/AuthContext';
+import commonEn from '../../public/locales/en/common.json';
+import commonAr from '../../public/locales/ar/common.json';
+import { ThemeProvider } from '../context/ThemeContext';
 import framinghamEn from '../../public/locales/en/framingham.json';
+import summaryEn from '../../public/locales/en/summary.json';
+import timelineEn from '../../public/locales/en/timeline.json';
+import modulesEn from '../../public/locales/en/modules.json';
+import dashboardEn from '../../public/locales/en/dashboard.json';
+import modulesAr from '../../public/locales/ar/modules.json';
 
 // Create a test i18n instance with inline translations
 const testI18n = i18n.createInstance();
 testI18n.use(initReactI18next).init({
   lng: 'en',
   fallbackLng: 'en',
-  ns: ['common', 'auth', 'dashboard', 'modules', 'errors', 'framingham', 'questionnaire'],
+  ns: ['common', 'auth', 'dashboard', 'modules', 'errors', 'framingham', 'questionnaire', 'summary', 'timeline'],
   defaultNS: 'common',
   interpolation: { escapeValue: false },
   resources: {
     en: {
       common: {
+        ...commonEn,
         appName: 'Health Support',
         language: 'Language',
         pleaseWait: 'Please wait...',
@@ -29,6 +38,16 @@ testI18n.use(initReactI18next).init({
         others: 'Other',
         preferNotToSay: 'Prefer not to say',
         save: 'Save',
+        skipToContent: 'Skip to content',
+        primaryNav: 'Primary',
+        openMenu: 'Open menu',
+        backgroundTheme: 'Background theme',
+        allRightsReserved: 'All rights reserved.',
+        themes: {
+          calm: 'Calm',
+          clinical: 'Clinical',
+          grove: 'Grove',
+        },
       },
       auth: {
         login: 'Login',
@@ -45,8 +64,9 @@ testI18n.use(initReactI18next).init({
         namePlaceholder: 'Enter your full name',
         age: 'Age',
         gender: 'Gender',
+        countryCode: 'Country Code',
         phone: 'Phone',
-        phonePlaceholder: '10-15 digit phone number',
+        phonePlaceholder: 'Local phone number',
         resetLinkSent: 'Reset link has been sent.',
         errors: {
           usernameInvalid: 'Invalid username format',
@@ -55,16 +75,17 @@ testI18n.use(initReactI18next).init({
           nameInvalid: 'Name must be at least 2 characters',
           ageInvalid: 'Age must be between 13 and 120',
           genderRequired: 'Please select a gender',
-          phoneInvalid: 'Enter a valid 10-15 digit phone number',
+          phoneInvalid: 'Enter a valid phone number for the selected country',
         },
       },
       dashboard: {
+        ...dashboardEn,
         title: 'Dashboard',
         menuLabel: 'Dashboard',
-        recentAssessments: 'Recent Assessments',
-        noRecent: 'No recent assessments',
-        healthStatus: 'Health Status',
-        promptAssess: 'Complete an assessment to view your health status',
+        recentAssessments: 'Recent activity',
+        noRecent: 'No recent activity yet',
+        healthStatus: 'Your health snapshot',
+        promptAssess: 'Complete your profile to unlock personalized status.',
         reminders: 'Reminders',
         noReminders: 'No reminders',
         viewDetails: 'View Details',
@@ -74,6 +95,21 @@ testI18n.use(initReactI18next).init({
         completeQuestionnaire: 'Complete Now',
         framinghamCardTitle: 'Framingham Risk Assessment',
         framinghamCardDesc: '10-year cardiovascular risk from the backend model.',
+        primaryActionLabel: 'Start here',
+        primaryActionCompleteTitle: 'Continue your heart health journey',
+        primaryActionCompleteDesc: 'Your questionnaire is complete.',
+        startFramingham: 'Start Framingham assessment',
+        toolsHeading: 'Health tools',
+        toolsSubtitle: 'Assess risk, manage prescriptions, and get support.',
+        profileMetricLabel: 'Health profile',
+        profileComplete: 'Complete',
+        profileIncomplete: 'Incomplete',
+        profileCompleteHint: 'Questionnaire finished',
+        nextStepLabel: 'Suggested next step',
+        nextStepAssess: 'Risk assessment',
+        nextStepQuestionnaire: 'Questionnaire',
+        nextStepHint: 'Guided from your current progress',
+        activityEmptyDesc: 'Your health activity will appear here as you use health features.',
       },
       modules: {
         heartRisk: 'Heart Risk Assessment',
@@ -85,7 +121,17 @@ testI18n.use(initReactI18next).init({
         selectYourGender: 'Select gender',
         male: 'Male',
         female: 'Female',
+        doseTracking: modulesEn.doseTracking,
+        noDoseHistory: modulesEn.noDoseHistory,
+        doseRecordedTaken: modulesEn.doseRecordedTaken,
+        doseRecordedSkipped: modulesEn.doseRecordedSkipped,
+        doseRecordError: modulesEn.doseRecordError,
+        doseHistoryError: modulesEn.doseHistoryError,
+        recordTakenForMedication: modulesEn.recordTakenForMedication,
+        recordSkippedForMedication: modulesEn.recordSkippedForMedication,
+        viewDoseHistoryForMedication: modulesEn.viewDoseHistoryForMedication,
       },
+
       errors: {
         generic: 'Something went wrong',
         boundaryTitle: 'Something went wrong',
@@ -97,6 +143,8 @@ testI18n.use(initReactI18next).init({
         timeout: 'Request timed out',
       },
       framingham: framinghamEn,
+      summary: summaryEn,
+      timeline: timelineEn,
     },
     ar: {
       common: {
@@ -105,6 +153,17 @@ testI18n.use(initReactI18next).init({
         pleaseWait: 'يرجى الانتظار...',
         logout: 'تسجيل خروج',
         save: 'حفظ',
+        skipToContent: 'تخطي إلى المحتوى',
+        primaryNav: 'التنقل الرئيسي',
+        openMenu: 'فتح القائمة',
+        backgroundTheme: 'سمة الخلفية',
+        allRightsReserved: 'جميع الحقوق محفوظة.',
+        connectedApps: commonAr.connectedApps,
+        themes: {
+          calm: 'هادئ',
+          clinical: 'سريري',
+          grove: 'بستان',
+        },
       },
       auth: {
         login: 'تسجيل الدخول',
@@ -113,7 +172,12 @@ testI18n.use(initReactI18next).init({
         password: 'كلمة المرور',
         forgotPassword: 'نسيت كلمة المرور؟',
         resetLinkSent: 'تم إرسال رابط إعادة التعيين',
+        countryCode: 'رمز الدولة',
         phone: 'الهاتف',
+        phonePlaceholder: 'رقم الهاتف المحلي',
+        errors: {
+          phoneInvalid: 'أدخل رقم هاتف صالح للبلد المحدد',
+        },
       },
       dashboard: {
         title: 'لوحة التحكم',
@@ -125,6 +189,7 @@ testI18n.use(initReactI18next).init({
         retry: 'حاول مرة أخرى',
         goHome: 'الذهاب إلى الصفحة الرئيسية',
       },
+      modules: modulesAr,
     },
   },
 });
@@ -168,7 +233,8 @@ export function renderWithProviders(
 ) {
   // Set document direction for RTL testing
   document.documentElement.dir = dir;
-  
+  document.documentElement.lang = locale;
+
   // Set locale
   testI18n.changeLanguage(locale);
 
@@ -176,13 +242,15 @@ export function renderWithProviders(
 
   function Wrapper({ children }) {
     return (
-      <I18nextProvider i18n={testI18n}>
-        <AuthContext.Provider value={mergedAuthContext}>
-          <MemoryRouter initialEntries={[route]}>
-            {children}
-          </MemoryRouter>
-        </AuthContext.Provider>
-      </I18nextProvider>
+      <ThemeProvider initialTheme="calm">
+        <I18nextProvider i18n={testI18n}>
+          <AuthContext.Provider value={mergedAuthContext}>
+            <MemoryRouter initialEntries={[route]}>
+              {children}
+            </MemoryRouter>
+          </AuthContext.Provider>
+        </I18nextProvider>
+      </ThemeProvider>
     );
   }
 

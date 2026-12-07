@@ -18,6 +18,8 @@ import FraminghamRisk from './pages/modules/FraminghamRisk';
 import Prescription from './pages/modules/Prescription';
 import TBA from './pages/modules/TBA';
 import Questionnaire from './pages/Questionnaire';
+import HealthSummary from './pages/HealthSummary';
+import HealthTimeline from './pages/HealthTimeline';
 import NotFound from './pages/NotFound';
 
 function App() {
@@ -32,14 +34,16 @@ function App() {
 
           <Route element={<RequireAuth />}>
             <Route path="/consent" element={<ConsentPage />} />
+            <Route path="/settings/account" element={<Account />} />
             <Route element={<RequireHealthConsent />}>
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/settings/account" element={<Account />} />
               <Route path="/modules/heart-risk" element={<HeartRisk />} />
               <Route path="/modules/framingham-risk" element={<FraminghamRisk />} />
               <Route path="/modules/prescription" element={<Prescription />} />
               <Route path="/modules/tba" element={<TBA />} />
               <Route path="/questionnaire" element={<Questionnaire />} />
+              <Route path="/health-summary" element={<HealthSummary />} />
+              <Route path="/health-timeline" element={<HealthTimeline />} />
             </Route>
           </Route>
 

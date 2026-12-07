@@ -741,6 +741,18 @@ class ImportedMeasurement(Document):
         ]
 
 
+class ImportedMeasurementResponse(BaseModel):
+    id: uuid.UUID
+    provider: str
+    measurement_type: MeasurementType
+    value: float
+    unit: str
+    recorded_at: datetime
+    imported_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class IntegrationProviderInfo(BaseModel):
     id: str
     name: str

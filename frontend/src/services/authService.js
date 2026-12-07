@@ -4,10 +4,16 @@ const withJson = (payload) => JSON.parse(JSON.stringify(payload));
 
 export const authService = {
   async login(credentials) {
-    return apiClient.post('/auth/login', withJson(credentials), { suppressToast: true, _skipAuthRefresh: true });
+    return apiClient.post('/auth/login', withJson(credentials), {
+      suppressToast: true,
+      _skipAuthRefresh: true,
+    });
   },
   async signup(payload) {
-    return apiClient.post('/auth/signup', withJson(payload), { suppressToast: true, _skipAuthRefresh: true });
+    return apiClient.post('/auth/signup', withJson(payload), {
+      suppressToast: true,
+      _skipAuthRefresh: true,
+    });
   },
   async forgotPassword(payload) {
     return apiClient.post('/auth/forgot-password', withJson(payload));
@@ -22,7 +28,9 @@ export const authService = {
     return apiClient.get('/users/me/data-export', options);
   },
   async updateProfile(payload) {
-    return apiClient.patch('/users/me', withJson(payload), { suppressToast: true });
+    return apiClient.patch('/users/me', withJson(payload), {
+      suppressToast: true,
+    });
   },
   async uploadProfilePhoto(file) {
     const formData = new FormData();

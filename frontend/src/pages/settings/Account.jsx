@@ -84,12 +84,7 @@ const Account = () => {
     // Match the signup rule (age 13 to 120) so users see the specific,
     // localized reason instead of a generic server validation error.
     if (!isValidDateOfBirth(form.date_of_birth)) {
-      setFormError(
-        t(
-          'auth:errors.dateOfBirthInvalid',
-          'Date of birth must correspond to an age between 13 and 120'
-        )
-      );
+      setFormError({ messageKey: 'auth:errors.dateOfBirthInvalid' });
       return;
     }
 
@@ -181,7 +176,12 @@ const Account = () => {
   if (initializing) {
     return (
       <PageShell title="common:accountSettings">
-        <div role="status" className="flex min-h-[50vh] items-center justify-center text-gray-600">{t('common:loading', 'Loading...')}</div>
+        <div
+          role="status"
+          className="flex min-h-[50vh] items-center justify-center text-gray-600"
+        >
+          {t('common:loading', 'Loading...')}
+        </div>
       </PageShell>
     );
   }
@@ -209,13 +209,24 @@ const Account = () => {
                   ? t('common:uploading', 'Uploading...')
                   : t('common:changePhoto', 'Change photo')}
               </label>
-              {photoError ? <p role="alert" className="mt-1 text-xs text-red-600">{translateError(photoError)}</p> : null}
+              {photoError ? (
+                <p role="alert" className="mt-1 text-xs text-red-600">
+                  {translateError(photoError)}
+                </p>
+              ) : null}
             </div>
           </div>
 
-          <form className="space-y-6" onSubmit={onSubmit} aria-busy={submitting}>
+          <form
+            className="space-y-6"
+            onSubmit={onSubmit}
+            aria-busy={submitting}
+          >
             {formError ? (
-              <div role="alert" className="rounded border border-red-300 bg-red-50 text-red-800 p-3">
+              <div
+                role="alert"
+                className="rounded border border-red-300 bg-red-50 text-red-800 p-3"
+              >
                 {translateError(formError)}
               </div>
             ) : null}

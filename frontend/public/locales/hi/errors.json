@@ -7,7 +7,7 @@
   "forbidden": "आपके पास यह कार्रवाई करने की अनुमति नहीं है।",
   "notFound": "माँगी गई जानकारी नहीं मिली।",
   "conflict": "यह जानकारी किसी मौजूदा रिकॉर्ड से मेल खाती है।",
-  "validation": "Please review the highlighted fields.",
+  "validation": "चिह्नित फ़ील्ड की जाँच करें।",
   "validationFields": "इन फ़ील्ड की जाँच करें और फिर से कोशिश करें: {{fields}}।",
   "fieldSeparator": ", ",
   "rateLimited": "बहुत ज़्यादा अनुरोध किए गए हैं। कुछ देर बाद फिर कोशिश करें।",
@@ -16,7 +16,11 @@
   "invalidCredentials": "यूज़रनेम या पासवर्ड गलत है। जाँचें और फिर कोशिश करें।",
   "usernameExists": "यह यूज़रनेम पहले से इस्तेमाल हो रहा है। कोई दूसरा यूज़रनेम चुनें।",
   "phoneExists": "यह फ़ोन नंबर पहले से इस्तेमाल हो रहा है। कोई दूसरा फ़ोन नंबर इस्तेमाल करें।",
-  "passwordMismatch": "Passwords do not match.",
+  "passwordMismatch": "पासवर्ड मेल नहीं खाते।",
   "invalidImageType": "समर्थित इमेज फ़ॉर्मैट चुनें (JPG, PNG या WebP)।",
-  "imageTooLarge": "इमेज का आकार 5 MB से ज़्यादा नहीं होना चाहिए।"
+  "imageTooLarge": "इमेज का आकार 5 MB से ज़्यादा नहीं होना चाहिए।",
+  "boundaryTitle": "कुछ गड़बड़ हुई",
+  "boundaryDescription": "एक अनपेक्षित त्रुटि हुई। फिर से कोशिश करें।",
+  "retry": "फिर से कोशिश करें",
+  "goHome": "होम पर जाएँ"
 }

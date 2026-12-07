@@ -1,4 +1,3 @@
-import errorsEn from '../../public/locales/en/errors.json';
 import React from 'react';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -7,6 +6,8 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { AuthContext } from '../context/AuthContext';
 import commonEn from '../../public/locales/en/common.json';
+import authEn from '../../public/locales/en/auth.json';
+import errorsEn from '../../public/locales/en/errors.json';
 import commonAr from '../../public/locales/ar/common.json';
 import { ThemeProvider } from '../context/ThemeContext';
 import framinghamEn from '../../public/locales/en/framingham.json';
@@ -51,6 +52,7 @@ testI18n.use(initReactI18next).init({
         },
       },
       auth: {
+        ...authEn,
         login: 'Login',
         signup: 'Sign Up',
         username: 'Username',
@@ -70,6 +72,7 @@ testI18n.use(initReactI18next).init({
         phonePlaceholder: 'Local phone number',
         resetLinkSent: 'Reset link has been sent.',
         errors: {
+          ...authEn.errors,
           usernameInvalid: 'Invalid username format',
           passwordInvalid: 'Invalid password format',
           passwordMismatch: 'Passwords do not match',

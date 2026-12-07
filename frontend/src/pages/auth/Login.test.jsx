@@ -1,4 +1,3 @@
-import { mapApiError } from '../../utils/errorMapper';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   renderWithProviders,
@@ -7,6 +6,7 @@ import {
   waitFor,
 } from '../../test/test-utils';
 import Login from './Login';
+import { mapApiError } from '../../utils/errorMapper';
 
 describe('Login', () => {
   let mockLogin;

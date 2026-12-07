@@ -86,7 +86,7 @@ const refreshAccessToken = async () => {
     rejectQueue(normalized);
     authStorage.clear();
     authBus.emitLogout();
-    showErrorToast('errors.sessionExpired');
+    showErrorToast('errors:sessionExpired');
     throw normalized;
   } finally {
     isRefreshing = false;

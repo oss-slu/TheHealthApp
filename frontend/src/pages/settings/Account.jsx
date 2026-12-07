@@ -6,11 +6,21 @@ import { useAuthRequestError } from '../../hooks/useAuthRequestError';
 import { showSuccessToast } from '../../lib/toast.js';
 import { userHasValidHealthConsent } from '../../lib/consentConstants.js';
 import { authService } from '../../services/authService.js';
+import {
+  formatDateForInput,
+  isValidDateOfBirth,
+} from '../../utils/dateOfBirth.js';
 import ConnectedHealthApps from './ConnectedHealthApps.jsx';
 
 const Account = () => {
   const { t } = useTranslation(['common', 'auth', 'errors']);
-  const { user, consentStatus, updateProfile, uploadProfilePhoto, initializing } = useAuth();
+  const {
+    user,
+    consentStatus,
+    updateProfile,
+    uploadProfilePhoto,
+    initializing,
+  } = useAuth();
   // Prefer the backend's consent verdict; fall back to the same rule locally until it loads.
   const hasValidHealthConsent = consentStatus
     ? Boolean(consentStatus.consent_given)
@@ -69,8 +79,21 @@ const Account = () => {
 
   const onSubmit = async (event) => {
     event.preventDefault();
-    setSubmitting(true);
     setFormError(null);
+
+    // Match the signup rule (age 13 to 120) so users see the specific,
+    // localized reason instead of a generic server validation error.
+    if (!isValidDateOfBirth(form.date_of_birth)) {
+      setFormError(
+        t(
+          'auth:errors.dateOfBirthInvalid',
+          'Date of birth must correspond to an age between 13 and 120'
+        )
+      );
+      return;
+    }
+
+    setSubmitting(true);
 
     try {
       await updateProfile({
@@ -78,7 +101,10 @@ const Account = () => {
         date_of_birth: form.date_of_birth,
         phone: form.phone.trim(),
       });
-      showSuccessToast('common:profileUpdated', t('common:profileUpdated', 'Profile updated.'));
+      showSuccessToast(
+        'common:profileUpdated',
+        t('common:profileUpdated', 'Profile updated.')
+      );
     } catch (error) {
       setFormError(error);
     } finally {
@@ -90,15 +116,15 @@ const Account = () => {
     const file = event.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setPhotoError({ messageKey: 'errors.invalidImageType' });
+      setPhotoError({ messageKey: 'errors:invalidImageType' });
       return;
     }
     if (file.type === 'application/pdf') {
-      setPhotoError({ messageKey: 'errors.invalidImageType' });
+      setPhotoError({ messageKey: 'errors:invalidImageType' });
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setPhotoError({ messageKey: 'errors.imageTooLarge' });
+      setPhotoError({ messageKey: 'errors:imageTooLarge' });
       return;
     }
 
@@ -107,7 +133,10 @@ const Account = () => {
 
     try {
       await uploadProfilePhoto(file);
-      showSuccessToast('common:photoUpdated', t('common:photoUpdated', 'Profile photo updated.'));
+      showSuccessToast(
+        'common:photoUpdated',
+        t('common:photoUpdated', 'Profile photo updated.')
+      );
     } catch (error) {
       setPhotoError(error);
     } finally {
@@ -122,7 +151,9 @@ const Account = () => {
     setExportingData(true);
     try {
       const data = await authService.exportOwnData();
-      const objectUrl = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const objectUrl = URL.createObjectURL(
+        new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+      );
       const link = document.createElement('a');
       link.href = objectUrl;
       link.download = 'my-health-data.json';
@@ -131,8 +162,15 @@ const Account = () => {
       link.remove();
       URL.revokeObjectURL(objectUrl);
 
-      const hasHealthRecords = data.questionnaires?.length || data.risk_assessments?.length;
-      setExportStatus(t(hasHealthRecords ? 'common:privacyExportSuccess' : 'common:privacyExportEmpty'));
+      const hasHealthRecords =
+        data.questionnaires?.length || data.risk_assessments?.length;
+      setExportStatus(
+        t(
+          hasHealthRecords
+            ? 'common:privacyExportSuccess'
+            : 'common:privacyExportEmpty'
+        )
+      );
     } catch {
       setExportError(t('common:privacyExportError'));
     } finally {
@@ -155,7 +193,9 @@ const Account = () => {
           <div className="flex items-center space-x-4">
             {avatarContent}
             <div>
-              <p className="text-lg font-semibold text-gray-900">{user?.name}</p>
+              <p className="text-lg font-semibold text-gray-900">
+                {user?.name}
+              </p>
               <p className="text-sm text-gray-500">{user?.username}</p>
               <label className="mt-2 inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-700 cursor-pointer">
                 <input
@@ -165,7 +205,9 @@ const Account = () => {
                   onChange={onPhotoSelected}
                   disabled={uploadingPhoto}
                 />
-                {uploadingPhoto ? t('common:uploading', 'Uploading...') : t('common:changePhoto', 'Change photo')}
+                {uploadingPhoto
+                  ? t('common:uploading', 'Uploading...')
+                  : t('common:changePhoto', 'Change photo')}
               </label>
               {photoError ? <p role="alert" className="mt-1 text-xs text-red-600">{translateError(photoError)}</p> : null}
             </div>
@@ -179,7 +221,10 @@ const Account = () => {
             ) : null}
 
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="name"
+                className="block text-sm font-medium text-gray-700"
+              >
                 {t('common:fullName', 'Full name')}
               </label>
               <input
@@ -195,7 +240,10 @@ const Account = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label htmlFor="date_of_birth" className="block text-sm font-medium text-gray-700">
+                <label
+                  htmlFor="date_of_birth"
+                  className="block text-sm font-medium text-gray-700"
+                >
                   {t('auth:dateOfBirth', 'Date of birth')}
                 </label>
                 <input
@@ -204,19 +252,30 @@ const Account = () => {
                   name="date_of_birth"
                   value={form.date_of_birth}
                   onChange={onChange}
-                  max={new Date().toISOString().slice(0, 10)}
+                  max={formatDateForInput(new Date())}
                   className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700">
+                <p
+                  id="account-age-label"
+                  className="block text-sm font-medium text-gray-700"
+                >
                   {t('auth:age', 'Age')}
-                </label>
-                <p className="mt-1 px-3 py-2 text-gray-900">{user?.age ?? '-'}</p>
+                </p>
+                <p
+                  aria-labelledby="account-age-label"
+                  className="mt-1 px-3 py-2 text-gray-900"
+                >
+                  {user?.age ?? '-'}
+                </p>
               </div>
               <div>
-                <label htmlFor="phone" className="block text-sm font-medium text-gray-700">
+                <label
+                  htmlFor="phone"
+                  className="block text-sm font-medium text-gray-700"
+                >
                   {t('common:phone', 'Phone')}
                 </label>
                 <input
@@ -237,30 +296,52 @@ const Account = () => {
                 className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-70"
                 disabled={submitting}
               >
-                {submitting ? t('common:saving', 'Saving...') : t('common:saveChanges', 'Save changes')}
+                {submitting
+                  ? t('common:saving', 'Saving...')
+                  : t('common:saveChanges', 'Save changes')}
               </button>
             </div>
           </form>
         </div>
 
-        <section className="mt-6 border-t border-gray-200 pt-6" aria-labelledby="privacy-controls-title">
-          <h2 id="privacy-controls-title" className="text-lg font-semibold text-gray-900">
+        <section
+          className="mt-6 border-t border-gray-200 pt-6"
+          aria-labelledby="privacy-controls-title"
+        >
+          <h2
+            id="privacy-controls-title"
+            className="text-lg font-semibold text-gray-900"
+          >
             {t('common:privacyControlsTitle')}
           </h2>
 
           <div className="mt-5 border-t border-gray-200 pt-5">
-            <h3 className="font-medium text-gray-900">{t('common:privacyExportTitle')}</h3>
-            <p className="mt-1 text-sm text-gray-600">{t('common:privacyExportDescription')}</p>
+            <h3 className="font-medium text-gray-900">
+              {t('common:privacyExportTitle')}
+            </h3>
+            <p className="mt-1 text-sm text-gray-600">
+              {t('common:privacyExportDescription')}
+            </p>
             <button
               type="button"
               onClick={onExportData}
               disabled={exportingData}
               className="mt-3 rounded border border-teal-800 px-4 py-2 text-sm font-medium text-teal-900 hover:bg-teal-50 focus:outline-none focus:ring-2 focus:ring-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {exportingData ? t('common:privacyExportLoading') : t('common:privacyExportButton')}
+              {exportingData
+                ? t('common:privacyExportLoading')
+                : t('common:privacyExportButton')}
             </button>
-            {exportStatus ? <p role="status" className="mt-2 text-sm text-green-800">{exportStatus}</p> : null}
-            {exportError ? <p role="alert" className="mt-2 text-sm text-red-700">{exportError}</p> : null}
+            {exportStatus ? (
+              <p role="status" className="mt-2 text-sm text-green-800">
+                {exportStatus}
+              </p>
+            ) : null}
+            {exportError ? (
+              <p role="alert" className="mt-2 text-sm text-red-700">
+                {exportError}
+              </p>
+            ) : null}
           </div>
 
           <div className="mt-5 border-t border-gray-200 pt-5">
@@ -268,16 +349,28 @@ const Account = () => {
           </div>
 
           <div className="mt-5 border-t border-gray-200 pt-5">
-            <h3 className="font-medium text-gray-900">{t('common:privacyRetentionTitle')}</h3>
-            <p className="mt-1 text-sm text-gray-600">{t('common:privacyRetentionDescription')}</p>
+            <h3 className="font-medium text-gray-900">
+              {t('common:privacyRetentionTitle')}
+            </h3>
+            <p className="mt-1 text-sm text-gray-600">
+              {t('common:privacyRetentionDescription')}
+            </p>
           </div>
 
           <div className="mt-5 border-t border-gray-200 pt-5">
-            <h3 className="font-medium text-gray-900">{t('common:privacyConsentTitle')}</h3>
+            <h3 className="font-medium text-gray-900">
+              {t('common:privacyConsentTitle')}
+            </h3>
             <p className="mt-1 text-sm text-gray-600">
-              {t(hasValidHealthConsent ? 'common:privacyConsentGranted' : 'common:privacyConsentNotGranted')}
+              {t(
+                hasValidHealthConsent
+                  ? 'common:privacyConsentGranted'
+                  : 'common:privacyConsentNotGranted'
+              )}
             </p>
-            <p className="mt-1 text-sm text-gray-600">{t('common:privacyConsentDescription')}</p>
+            <p className="mt-1 text-sm text-gray-600">
+              {t('common:privacyConsentDescription')}
+            </p>
           </div>
         </section>
       </div>

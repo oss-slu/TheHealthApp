@@ -13,8 +13,8 @@ export const useAuthRequestError = () => {
   const { t } = useTranslation(['auth', 'errors']);
 
   return (error) => {
-    const key = error.messageKey?.startsWith('errors.')
-      ? error.messageKey.slice('errors.'.length)
+    const key = error.messageKey?.startsWith('errors:')
+      ? error.messageKey.slice('errors:'.length)
       : 'generic';
 
     if (key === 'validation') {

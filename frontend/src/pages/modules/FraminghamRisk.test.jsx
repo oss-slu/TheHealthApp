@@ -122,7 +122,7 @@ describe('FraminghamRisk', () => {
 
   it('shows mapped error when the API request fails', async () => {
     vi.mocked(healthRiskService.calculateRisk).mockRejectedValueOnce({
-      messageKey: 'errors.validation',
+      messageKey: 'errors:validation',
       message: 'Invalid input',
       status: 422,
     });

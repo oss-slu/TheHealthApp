@@ -288,7 +288,8 @@ describe('ConnectedHealthApps localization', () => {
 
     expect(await screen.findByRole('heading', { name: 'تطبيقات الصحة المتصلة' })).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute('dir', 'rtl');
-    expect(screen.getByText('سجلان مستوردان')).toBeInTheDocument();
+    // The section heading renders before the connections load, so wait for the loaded content.
+    expect(await screen.findByText('سجلان مستوردان')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'قطع الاتصال بـ Apple Health' })).toBeInTheDocument();
   });
 

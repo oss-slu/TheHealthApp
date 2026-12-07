@@ -63,8 +63,8 @@ const Login = ({ onAuthSuccess = () => {} }) => {
         navigate('/consent', { replace: true, state: { from: '/dashboard' } });
       }
     } catch (err) {
-      const messageKey = err.messageKey || 'errors.generic';
-      setError(t(messageKey, err.message || t('errors.generic')));
+      const messageKey = err.messageKey || 'errors:generic';
+      setError(t(messageKey, err.message || t('errors:generic')));
       if (err.status >= 500) {
         showErrorToast(messageKey, err.message);
       }

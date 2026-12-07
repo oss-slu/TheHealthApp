@@ -126,7 +126,7 @@ const FraminghamRisk = () => {
       setResult(parsed);
     } catch (err) {
       setResult(null);
-      const messageKey = err?.messageKey || 'errors.generic';
+      const messageKey = err?.messageKey || 'errors:generic';
       const rawMessage =
         typeof err?.message === 'string' && err.message.trim()
           ? err.message
@@ -136,8 +136,8 @@ const FraminghamRisk = () => {
       const shouldToast =
         st === undefined ||
         st >= 500 ||
-        messageKey === 'errors.network' ||
-        messageKey === 'errors.timeout';
+        messageKey === 'errors:network' ||
+        messageKey === 'errors:timeout';
       if (shouldToast) {
         showErrorToast(messageKey, rawMessage);
       }

@@ -1,164 +1,286 @@
-import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderWithProviders, screen, userEvent, waitFor, fireEvent } from './test-utils';
-import Signup from '../pages/auth/Signup';
-import Login from '../pages/auth/Login';
+// Issue #165: account data-quality and onboarding regression coverage.
+//
+// Signup date-of-birth and phone normalization are covered in
+// pages/auth/Signup.test.jsx and utils/*.test.js. This file covers profile
+// updates (including legacy users created before date of birth was collected)
+// and that account validation messages are localized.
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import {
+  createAuthenticatedContext,
+  renderWithProviders,
+  screen,
+  userEvent,
+  waitFor,
+} from './test-utils';
+import Account from '../pages/settings/Account';
+import { showSuccessToast } from '../lib/toast.js';
+import { formatDateForInput } from '../utils/dateOfBirth';
+import { mapApiError } from '../utils/errorMapper';
+import authAr from '../../public/locales/ar/auth.json';
+import errorsAr from '../../public/locales/ar/errors.json';
 
-describe('Issue #165: Account Data-Quality & Onboarding Regression Coverage', () => {
-  let mockSignup;
-  let mockLogin;
-  let mockOnAuthSuccess;
+vi.mock('../lib/toast.js', () => ({
+  showSuccessToast: vi.fn(),
+  showErrorToast: vi.fn(),
+}));
 
-  beforeEach(() => {
-    mockSignup = vi.fn();
-    mockLogin = vi.fn();
-    mockOnAuthSuccess = vi.fn();
-    vi.clearAllMocks();
-  });
+vi.mock('../services/authService', () => ({
+  authService: { exportOwnData: vi.fn() },
+}));
 
-  describe('1. Date of Birth (DOB) & Age Transition Coverage', () => {
-    it('verifies signup payload handles date_of_birth or age boundary constraints', async () => {
-      const user = userEvent.setup();
-      mockSignup.mockResolvedValueOnce({ username: 'regression_user' });
+// Connected-apps behaviour is covered in ConnectedHealthApps.test.jsx.
+vi.mock('../services/integrationService', () => ({
+  integrationService: {
+    listConnections: vi.fn().mockResolvedValue([]),
+    disconnect: vi.fn(),
+    deleteImportedData: vi.fn(),
+  },
+}));
 
-      renderWithProviders(
-        <Signup onAuthSuccess={mockOnAuthSuccess} />,
-        { authContext: { signup: mockSignup } }
-      );
+const LOCALES = ['en', 'es', 'hi', 'ar', 'zh'];
+const localeFiles = import.meta.glob('../../public/locales/*/*.json', {
+  eager: true,
+  import: 'default',
+});
+const localeFile = (lang, ns) =>
+  localeFiles[`../../public/locales/${lang}/${ns}.json`];
 
-      await user.type(screen.getByLabelText(/username/i), 'regression_user');
-      await user.type(screen.getByLabelText(/full name/i), 'Regression Tester');
+const currentUser = {
+  username: 'testuser',
+  name: 'Test User',
+  date_of_birth: '1990-05-15',
+  age: 36,
+  phone: '+15551234567',
+  consent_given: true,
+  data_usage: true,
+  consent_version: 'v1.0',
+};
 
-      const dobInput = screen.queryByLabelText(/date of birth/i);
-      const ageInput = screen.queryByPlaceholderText(/age/i);
+// Created before date of birth was collected: age only.
+const legacyUser = { ...currentUser, date_of_birth: null, age: 45 };
 
-      if (dobInput) {
-        fireEvent.change(dobInput, { target: { value: '1995-05-15' } });
-      } else if (ageInput) {
-        await user.type(ageInput, '29');
-      }
+const renderAccount = (
+  user,
+  updateProfile = vi.fn().mockResolvedValue(user),
+  options = {}
+) => {
+  const authContext = createAuthenticatedContext({ user, updateProfile });
+  renderWithProviders(<Account />, { authContext, ...options });
+  return { updateProfile };
+};
 
-      const genderSelect = document.querySelector('select[name="gender"]') || screen.getByRole('combobox');
-      if (genderSelect) {
-        await user.selectOptions(genderSelect, 'male');
-      }
+// The save button label may not be translated in the test resources; find it by type.
+const submitButton = () =>
+  screen.getAllByRole('button').find((button) => button.type === 'submit');
 
-      const phoneInput = screen.getByPlaceholderText(/phone number/i);
-      await user.type(phoneInput, '1234567890');
+const twelveYearsAgo = () => {
+  const date = new Date();
+  date.setFullYear(date.getFullYear() - 12);
+  return formatDateForInput(date);
+};
 
-      await user.type(screen.getByLabelText(/^password$/i), 'Password123');
-      await user.type(screen.getByLabelText(/confirm password/i), 'Password123');
+beforeAll(() => {
+  // Load the real Arabic strings so localization checks use shipped text.
+  const { i18n, unmount } = renderWithProviders(<div />);
+  i18n.addResourceBundle('ar', 'auth', authAr, true, true);
+  i18n.addResourceBundle('ar', 'errors', errorsAr, true, true);
+  unmount();
+});
 
-      const submitButton = screen.getByRole('button', { name: /sign up/i });
-      expect(submitButton).toBeEnabled();
-      await user.click(submitButton);
+afterAll(() => {
+  document.documentElement.dir = 'ltr';
+});
 
-      await waitFor(() => {
-        expect(mockSignup).toHaveBeenCalled();
-      });
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('Account profile updates', () => {
+  it('saves trimmed name and phone together with the date of birth', async () => {
+    const user = userEvent.setup();
+    const { updateProfile } = renderAccount(currentUser);
+
+    const name = screen.getByLabelText('Full name');
+    const phone = screen.getByLabelText('Phone');
+    expect(screen.getByLabelText('Date of birth')).toHaveValue('1990-05-15');
+
+    await user.clear(name);
+    await user.type(name, '  New Name  ');
+    await user.clear(phone);
+    await user.type(phone, ' (555) 987-6543 ');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(showSuccessToast).toHaveBeenCalled());
+    // The backend canonicalises the phone; see backend/tests/test_phone_normalization.py.
+    expect(updateProfile).toHaveBeenCalledWith({
+      name: 'New Name',
+      date_of_birth: '1990-05-15',
+      phone: '(555) 987-6543',
     });
   });
 
-  describe('2. Phone Normalization & Canonical Formatting', () => {
-    it('ensures phone normalization strips formatting and preserves canonical payload', async () => {
-      const user = userEvent.setup();
-      mockSignup.mockResolvedValueOnce({ username: 'phone_test' });
+  it('asks a legacy user without a date of birth to add one, and saves it', async () => {
+    const user = userEvent.setup();
+    const { updateProfile } = renderAccount(legacyUser);
 
-      renderWithProviders(
-        <Signup onAuthSuccess={mockOnAuthSuccess} />,
-        { authContext: { signup: mockSignup } }
-      );
+    const dateOfBirth = screen.getByLabelText('Date of birth');
+    expect(dateOfBirth).toHaveValue('');
+    expect(dateOfBirth).toBeRequired();
+    expect(screen.getByText('45')).toBeInTheDocument();
 
-      await user.type(screen.getByLabelText(/username/i), 'phone_test');
-      await user.type(screen.getByLabelText(/full name/i), 'Phone Tester');
+    await user.type(dateOfBirth, '1980-06-15');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
-      const dobInput = screen.queryByLabelText(/date of birth/i);
-      const ageInput = screen.queryByPlaceholderText(/age/i);
-      if (dobInput) {
-        fireEvent.change(dobInput, { target: { value: '2000-01-01' } });
-      } else if (ageInput) {
-        await user.type(ageInput, '24');
+    await waitFor(() =>
+      expect(updateProfile).toHaveBeenCalledWith({
+        name: 'Test User',
+        date_of_birth: '1980-06-15',
+        phone: '+15551234567',
+      })
+    );
+  });
+
+  it('blocks a date of birth outside the 13-120 range before calling the API', async () => {
+    const user = userEvent.setup();
+    const { updateProfile } = renderAccount(legacyUser);
+
+    await user.type(screen.getByLabelText('Date of birth'), twelveYearsAgo());
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Date of birth must correspond to an age between 13 and 120'
+    );
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('shows the server error and keeps the entered values when saving fails', async () => {
+    const user = userEvent.setup();
+    const updateProfile = vi.fn().mockRejectedValue({
+      status: 409,
+      messageKey: 'errors:phoneExists',
+      message: 'Phone number is already in use',
+    });
+    renderAccount(currentUser, updateProfile);
+
+    const phone = screen.getByLabelText('Phone');
+    await user.clear(phone);
+    await user.type(phone, '5559876543');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Phone number is already in use'
+    );
+    expect(phone).toHaveValue('5559876543');
+    expect(showSuccessToast).not.toHaveBeenCalled();
+  });
+});
+
+describe('Account validation localization', () => {
+  it('shows the date-of-birth validation message in Arabic', async () => {
+    const user = userEvent.setup();
+    const { updateProfile } = renderAccount(legacyUser, undefined, {
+      locale: 'ar',
+      dir: 'rtl',
+    });
+
+    await user.type(
+      screen.getByLabelText(authAr.dateOfBirth),
+      twelveYearsAgo()
+    );
+    await user.click(submitButton());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      authAr.errors.dateOfBirthInvalid
+    );
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('shows backend duplicate-phone errors in Arabic', async () => {
+    const user = userEvent.setup();
+    const updateProfile = vi.fn().mockRejectedValue({
+      status: 409,
+      messageKey: 'errors:phoneExists',
+      message: 'Phone number is already in use',
+    });
+    renderAccount(currentUser, updateProfile, { locale: 'ar', dir: 'rtl' });
+
+    await user.click(submitButton());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      errorsAr.phoneExists
+    );
+  });
+
+  it.each(LOCALES)(
+    '%s defines every account and signup validation message',
+    (lang) => {
+      const auth = localeFile(lang, 'auth');
+      const errors = localeFile(lang, 'errors');
+
+      for (const key of ['dateOfBirth', 'phone', 'age', 'namePlaceholder']) {
+        expect(auth[key], `auth.${key}`).toEqual(expect.any(String));
       }
-
-      const genderSelect = document.querySelector('select[name="gender"]') || screen.getByRole('combobox');
-      if (genderSelect) {
-        await user.selectOptions(genderSelect, 'male');
-      }
-
-      const phoneInput = screen.getByPlaceholderText(/phone number/i);
-      await user.type(phoneInput, '(555) 019-2834');
-
-      await user.type(screen.getByLabelText(/^password$/i), 'Password123');
-      await user.type(screen.getByLabelText(/confirm password/i), 'Password123');
-
-      const submitButton = screen.getByRole('button', { name: /sign up/i });
-      await user.click(submitButton);
-
-      await waitFor(() => {
-        expect(mockSignup).toHaveBeenCalledWith(
-          expect.objectContaining({
-            phone: expect.stringMatching(/^[+]?[0-9]{10,15}$/),
-          })
+      for (const key of [
+        'dateOfBirthInvalid',
+        'dateOfBirthRequired',
+        'phoneInvalid',
+        'nameInvalid',
+        'genderRequired',
+        'usernameInUse',
+      ]) {
+        expect(auth.errors[key], `auth.errors.${key}`).toEqual(
+          expect.any(String)
         );
-      });
-    });
-  });
+      }
+      for (const key of [
+        'phoneExists',
+        'usernameExists',
+        'validation',
+        'generic',
+      ]) {
+        expect(errors[key], `errors.${key}`).toEqual(expect.any(String));
+      }
+    }
+  );
 
-  describe('3. Legacy User Compatibility & Recovery', () => {
-    it('authenticates legacy user without DOB and maintains authenticated session', async () => {
-      const user = userEvent.setup();
-      const legacyUserPayload = {
-        username: 'legacy_john',
-        name: 'Legacy John',
-        age: 45,
-        date_of_birth: null,
-      };
+  it.each([
+    ['network failure', {}],
+    [
+      'duplicate phone',
+      { status: 409, message: 'Phone number is already in use' },
+    ],
+    ['duplicate username', { status: 409, message: 'Username already exists' }],
+    ['validation error', { status: 422, message: 'Invalid date of birth' }],
+    ['server error', { status: 500, message: 'Boom' }],
+  ])(
+    'maps a %s to a message key that exists in every locale',
+    (_label, response) => {
+      const error = response.status
+        ? {
+            response: {
+              status: response.status,
+              data: { error: { message: response.message } },
+            },
+          }
+        : {};
+      const { messageKey } = mapApiError(error);
 
-      mockLogin.mockResolvedValueOnce(legacyUserPayload);
-
-      renderWithProviders(
-        <Login onAuthSuccess={mockOnAuthSuccess} />,
-        { authContext: { login: mockLogin } }
-      );
-
-      await user.type(screen.getByLabelText(/username/i), 'legacy_john');
-      await user.type(screen.getByLabelText(/password/i), 'Password123');
-      await user.click(screen.getByRole('button', { name: /login/i }));
-
-      await waitFor(() => {
-        expect(mockLogin).toHaveBeenCalledWith({
-          username: 'legacy_john',
-          password: 'Password123',
-        });
-        expect(mockOnAuthSuccess).toHaveBeenCalledWith(legacyUserPayload);
-      });
-    });
-  });
-
-  describe('4. Localization & Accessibility Regression', () => {
-    it('renders login and signup with correct accessible form labels and validation structure', () => {
-      renderWithProviders(
-        <Login onAuthSuccess={mockOnAuthSuccess} />,
-        { authContext: { login: mockLogin } }
-      );
-
-      expect(screen.getByLabelText(/username/i)).toHaveAttribute('name', 'username');
-      expect(screen.getByLabelText(/password/i)).toHaveAttribute('type', 'password');
-    });
-
-    it('renders RTL/Arabic locale without breaking core authentication elements', () => {
-      renderWithProviders(
-        <Login onAuthSuccess={mockOnAuthSuccess} />,
-        {
-          authContext: { login: mockLogin },
-          locale: 'ar',
-          dir: 'rtl',
-        }
-      );
-
-      const buttons = screen.getAllByRole('button');
-      expect(buttons.length).toBeGreaterThan(0);
-      expect(screen.getAllByRole('link').length).toBeGreaterThan(0);
-    });
-  });
+      expect(messageKey).toMatch(/^errors:/);
+      const key = messageKey.slice('errors:'.length);
+      for (const lang of LOCALES) {
+        expect(
+          localeFile(lang, 'errors')[key],
+          `${lang} errors.${key}`
+        ).toEqual(expect.any(String));
+      }
+    }
+  );
 });

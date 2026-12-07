@@ -86,7 +86,7 @@ const refreshAccessToken = async () => {
     rejectQueue(normalized);
     authStorage.clear();
     authBus.emitLogout();
-    showErrorToast('errors.sessionExpired');
+    showErrorToast('errors:sessionExpired');
     throw normalized;
   } finally {
     isRefreshing = false;
@@ -122,11 +122,11 @@ apiClient.interceptors.response.use(
     const originalRequest = error.config;
 
     if (error.code === 'ECONNABORTED') {
-      showErrorToast('errors.timeout');
+      showErrorToast('errors:timeout');
     }
 
     if (!error.response) {
-      showErrorToast('errors.network');
+      showErrorToast('errors:network');
       return Promise.reject({ ...mapApiError(error), originalError: error });
     }
 

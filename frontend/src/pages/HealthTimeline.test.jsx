@@ -454,4 +454,30 @@ describe('HealthTimeline', () => {
       screen.queryByText('Health risk assessment')
     ).not.toBeInTheDocument();
   });
+
+  it('labels daily check-in events and offers a check-in filter', async () => {
+    healthTimelineService.getTimeline.mockResolvedValue(
+      createResponse({
+        events: [
+          createEvent({
+            id: 'check-in-1',
+            category: 'check_in',
+            source: 'daily_check_in',
+          }),
+        ],
+      })
+    );
+
+    renderTimeline();
+
+    expect(
+      await screen.findByText('Daily check-in completed')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Check-in event' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Check-in' })
+    ).toBeInTheDocument();
+  });
 });

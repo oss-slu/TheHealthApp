@@ -4,7 +4,7 @@
 
 The health event contract defines a common structure for activity displayed in a user's personal health timeline.
 
-It provides a consistent way to represent assessments, measurements, medications, symptoms, goals, and notes.
+It provides a consistent way to represent assessments, measurements, medications, symptoms, goals, notes, and daily check-ins.
 
 ## Supported Event Categories
 
@@ -16,6 +16,7 @@ It provides a consistent way to represent assessments, measurements, medications
 | symptom | User-reported symptoms |
 | goal | User-created health goals |
 | note | User-created health notes |
+| check_in | Completed daily wellness check-ins |
 
 ## Event Sources
 
@@ -31,6 +32,7 @@ Supported sources:
 - `manual_symptom`
 - `user_goal`
 - `user_note`
+- `daily_check_in`
 
 Each source must match its corresponding event category.
 

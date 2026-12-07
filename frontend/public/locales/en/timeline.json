@@ -24,7 +24,8 @@
     "medication": "Medication",
     "symptom": "Symptom",
     "goal": "Goal",
-    "note": "Note"
+    "note": "Note",
+    "check_in": "Check-in"
   },
   "sources": {
     "health_risk_assessment": "Health risk assessment",
@@ -34,7 +35,8 @@
     "medication_dose": "Medication dose activity",
     "manual_symptom": "Symptom recorded",
     "user_goal": "Health goal created",
-    "user_note": "Health note created"
+    "user_note": "Health note created",
+    "daily_check_in": "Daily check-in completed"
   },
   "iconLabels": {
     "assessment": "Assessment event",
@@ -42,6 +44,7 @@
     "medication": "Medication event",
     "symptom": "Symptom event",
     "goal": "Goal event",
-    "note": "Note event"
+    "note": "Note event",
+    "check_in": "Check-in event"
   }
 }

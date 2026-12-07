@@ -21,6 +21,7 @@ const CATEGORY_FILTERS = [
   'symptom',
   'goal',
   'note',
+  'check_in',
 ];
 
 const EVENT_ICONS = {
@@ -30,6 +31,7 @@ const EVENT_ICONS = {
   symptom: '🩺',
   goal: '🎯',
   note: '📝',
+  check_in: '🙂',
 };
 
 const EVENT_LINKS = {

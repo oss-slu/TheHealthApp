@@ -75,7 +75,9 @@ describe('Dashboard', () => {
 
       expect(screen.getByRole('radio', { name: 'Good' })).toBeInTheDocument();
       expect(screen.getByRole('radio', { name: 'Okay' })).toBeInTheDocument();
-      expect(screen.getByRole('radio', { name: 'Not well' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('radio', { name: 'Not well' })
+      ).toBeInTheDocument();
 
       expect(
         screen.getByRole('button', { name: 'Save check-in' })
@@ -88,12 +90,11 @@ describe('Dashboard', () => {
       const goodOption = await screen.findByRole('radio', { name: 'Good' });
       fireEvent.click(goodOption);
 
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Save check-in' })
-      );
+      fireEvent.click(screen.getByRole('button', { name: 'Save check-in' }));
 
-      expect(await screen.findByText(/thanks for checking in today/i))
-        .toBeInTheDocument();
+      expect(
+        await screen.findByText(/thanks for checking in today/i)
+      ).toBeInTheDocument();
 
       expect(apiClient.post).toHaveBeenCalledWith(
         '/users/me/daily-check-in',
@@ -102,18 +103,20 @@ describe('Dashboard', () => {
       );
     });
 
-        it('shows an error state when the daily check-in cannot be loaded', async () => {
-          apiClient.get.mockImplementation((url) => {
-            if (url === '/users/me/daily-check-in') {
-            return Promise.reject(new Error('Network error'));
-          }
+    it('shows an error state when the daily check-in cannot be loaded', async () => {
+      apiClient.get.mockImplementation((url) => {
+        if (url === '/users/me/daily-check-in') {
+          return Promise.reject(new Error('Network error'));
+        }
 
-          return Promise.resolve({ completed: false });
-        });
+        return Promise.resolve({ completed: false });
+      });
       renderDashboard();
 
       expect(
-        await screen.findByText(/your daily check-in couldn't be loaded or saved/i)
+        await screen.findByText(
+          /your daily check-in couldn't be loaded or saved/i
+        )
       ).toBeInTheDocument();
 
       expect(
@@ -123,19 +126,19 @@ describe('Dashboard', () => {
 
     it("shows the completed state when today's check-in already exists", async () => {
       apiClient.get.mockImplementation((url) => {
-  if (url === '/users/me/daily-check-in') {
-    return Promise.resolve({
-      completed: true,
-      check_in: {
-        id: 'check-in-1',
-        check_in_date: '2026-11-20',
-        feeling: 'okay',
-      },
-    });
-  }
+        if (url === '/users/me/daily-check-in') {
+          return Promise.resolve({
+            completed: true,
+            check_in: {
+              id: 'check-in-1',
+              check_in_date: '2026-11-20',
+              feeling: 'okay',
+            },
+          });
+        }
 
-  return Promise.resolve({ completed: false });
-});
+        return Promise.resolve({ completed: false });
+      });
 
       renderDashboard();
 
@@ -148,9 +151,88 @@ describe('Dashboard', () => {
         screen.queryByRole('button', { name: 'Save check-in' })
       ).not.toBeInTheDocument();
     });
+
+    it('shows the "Not well" label for a completed not_well check-in', async () => {
+      apiClient.get.mockImplementation((url) => {
+        if (url === '/users/me/daily-check-in') {
+          return Promise.resolve({
+            completed: true,
+            check_in: {
+              id: 'check-in-1',
+              check_in_date: '2026-11-20',
+              feeling: 'not_well',
+            },
+          });
+        }
+
+        return Promise.resolve({ completed: false });
+      });
+
+      renderDashboard();
+
+      expect(
+        await screen.findByText(/thanks for checking in today/i)
+      ).toBeInTheDocument();
+      expect(screen.getByText('Not well')).toBeInTheDocument();
+    });
+
+    it('keeps the form and choice when saving fails', async () => {
+      apiClient.post.mockRejectedValueOnce({ status: 500 });
+
+      renderDashboard();
+
+      fireEvent.click(await screen.findByRole('radio', { name: 'Okay' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save check-in' }));
+
+      expect(
+        await screen.findByText(
+          "Your check-in couldn't be saved. Please try again."
+        )
+      ).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: 'Okay' })).toBeChecked();
+      expect(
+        screen.getByRole('button', { name: 'Save check-in' })
+      ).toBeEnabled();
+    });
+
+    it('shows the saved check-in when today was already checked in elsewhere', async () => {
+      let alreadyCheckedIn = false;
+      apiClient.get.mockImplementation((url) => {
+        if (url === '/users/me/daily-check-in') {
+          return Promise.resolve(
+            alreadyCheckedIn
+              ? {
+                  completed: true,
+                  check_in: {
+                    id: 'check-in-1',
+                    check_in_date: '2026-11-20',
+                    feeling: 'good',
+                  },
+                }
+              : { completed: false, check_in: null }
+          );
+        }
+
+        return Promise.resolve({ completed: false });
+      });
+      apiClient.post.mockImplementationOnce(() => {
+        alreadyCheckedIn = true;
+        return Promise.reject({ status: 409 });
+      });
+
+      renderDashboard();
+
+      fireEvent.click(await screen.findByRole('radio', { name: 'Okay' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save check-in' }));
+
+      expect(
+        await screen.findByText(/thanks for checking in today/i)
+      ).toBeInTheDocument();
+      expect(screen.getByText('Good')).toBeInTheDocument();
+    });
   });
 
-    describe('Next Action', () => {
+  describe('Next Action', () => {
     it('displays the next action returned by the API', async () => {
       apiClient.get.mockImplementation((url) => {
         if (url === '/users/me/next-action') {
@@ -167,9 +249,7 @@ describe('Dashboard', () => {
 
       renderDashboard();
 
-      expect(
-        await screen.findByTestId('next-action')
-      ).toBeInTheDocument();
+      expect(await screen.findByTestId('next-action')).toBeInTheDocument();
 
       expect(
         screen.getByRole('heading', {
@@ -254,6 +334,53 @@ describe('Dashboard', () => {
       expect(
         screen.getByRole('button', { name: 'Try again' })
       ).toBeInTheDocument();
+    });
+
+    it('keeps the card and explains when dismissing fails', async () => {
+      apiClient.get.mockImplementation((url) => {
+        if (url === '/users/me/next-action') {
+          return Promise.resolve({
+            action: { key: 'complete_questionnaire', href: '/questionnaire' },
+          });
+        }
+
+        return Promise.resolve({ completed: false });
+      });
+      apiClient.post.mockRejectedValueOnce({ status: 500 });
+
+      renderDashboard();
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+
+      expect(
+        await screen.findByText(
+          "This step couldn't be dismissed. Please try again."
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', {
+          name: 'Complete your health questionnaire',
+        })
+      ).toBeInTheDocument();
+    });
+
+    it('does not display actions the app does not recognise', async () => {
+      apiClient.get.mockImplementation((url) => {
+        if (url === '/users/me/next-action') {
+          return Promise.resolve({
+            action: { key: 'some_future_action', href: '/somewhere' },
+          });
+        }
+
+        return Promise.resolve({ completed: false });
+      });
+
+      renderDashboard();
+
+      expect(
+        await screen.findByText('How are you feeling today?')
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId('next-action')).not.toBeInTheDocument();
     });
   });
 

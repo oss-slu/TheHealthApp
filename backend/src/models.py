@@ -553,6 +553,7 @@ class DailyCheckIn(Document):
             )
         ]
 
+
 class NextActionDismissal(Document):
     """Stores a user's dismissed dashboard next actions."""
 
@@ -571,6 +572,7 @@ class NextActionDismissal(Document):
                 unique=True,
             )
         ]
+
 
 class HealthEventCategory(str, Enum):
     assessment = "assessment"
@@ -866,12 +868,14 @@ class DailyCheckInResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+
 class NextActionDismissalCreate(BaseModel):
     """Validated input for dismissing a dashboard next action."""
 
     action_key: Literal["complete_questionnaire"]
 
     model_config = ConfigDict(extra="forbid")
+
 
 # --- Medication reminders ---
 class MedicationReminder(Document):

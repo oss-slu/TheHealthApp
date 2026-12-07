@@ -643,15 +643,14 @@ async def submit_questionnaire(
 async def get_questionnaire_status(
     current_user: Annotated[User, Depends(require_health_consent)],
 ):
-    questionnaire = await Questionnaire.find_one(
-    {"user_id": current_user.id}
-)
+    questionnaire = await Questionnaire.find_one({"user_id": current_user.id})
 
     return SuccessResponse(
         data={
             "completed": questionnaire is not None,
         }
     )
+
 
 @app.get(
     "/api/v1/users/me/next-action",
@@ -662,9 +661,7 @@ async def get_questionnaire_status(
 async def get_next_action(
     current_user: Annotated[User, Depends(require_health_consent)],
 ):
-    questionnaire = await Questionnaire.find_one(
-    {"user_id": current_user.id}
-)
+    questionnaire = await Questionnaire.find_one({"user_id": current_user.id})
 
     if questionnaire is not None:
         return SuccessResponse(data={"action": None})
@@ -699,9 +696,7 @@ async def dismiss_next_action(
     payload: NextActionDismissalCreate,
     current_user: Annotated[User, Depends(require_health_consent)],
 ):
-    questionnaire = await Questionnaire.find_one(
-    {"user_id": current_user.id}
-)
+    questionnaire = await Questionnaire.find_one({"user_id": current_user.id})
 
     if questionnaire is not None:
         raise HTTPException(
@@ -729,6 +724,7 @@ async def dismiss_next_action(
             pass
 
     return SuccessResponse(data={"dismissed": True})
+
 
 @app.get(
     "/api/v1/users/me/health-summary",
@@ -796,6 +792,7 @@ def _mongo_utc_naive(value: datetime) -> datetime:
         return value
     return value.astimezone(timezone.utc).replace(tzinfo=None)
 
+
 def _get_local_check_in_date(timezone_name: str) -> date:
     """Return today's date in a validated IANA timezone."""
     try:
@@ -805,6 +802,7 @@ def _get_local_check_in_date(timezone_name: str) -> date:
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="A valid IANA timezone is required",
         )
+
 
 @app.get(
     "/api/v1/users/me/daily-check-in",
@@ -915,6 +913,7 @@ async def submit_daily_check_in(
     return SuccessResponse(
         data=DailyCheckInResponse.model_validate(check_in)
     )
+
 
 @app.get(
     "/api/v1/users/me/health-timeline",

@@ -75,7 +75,8 @@
     "errorTitle": "Check-in unavailable",
     "error": "Your daily check-in couldn't be loaded or saved.",
     "retry": "Try again",
-    "selectFeeling": "Please choose how you're feeling before saving."
+    "selectFeeling": "Please choose how you're feeling before saving.",
+    "saveError": "Your check-in couldn't be saved. Please try again."
   },
   "nextAction": {
     "heading": "Your next step",
@@ -87,6 +88,7 @@
     "loading": "Loading your next step...",
     "errorTitle": "Next step unavailable",
     "error": "Your next step couldn't be loaded. Please try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "dismissError": "This step couldn't be dismissed. Please try again."
   }
 }

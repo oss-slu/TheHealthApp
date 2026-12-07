@@ -24,7 +24,8 @@
     "medication": "Medicamento",
     "symptom": "Síntoma",
     "goal": "Objetivo",
-    "note": "Nota"
+    "note": "Nota",
+    "check_in": "Registro diario"
   },
   "sources": {
     "health_risk_assessment": "Evaluación de riesgos de salud",
@@ -34,7 +35,8 @@
     "medication_dose": "Actividad de dosis de medicamento",
     "manual_symptom": "Síntoma registrado",
     "user_goal": "Objetivo de salud creado",
-    "user_note": "Nota de salud creada"
+    "user_note": "Nota de salud creada",
+    "daily_check_in": "Registro diario completado"
   },
   "iconLabels": {
     "assessment": "Evento de evaluación",
@@ -42,6 +44,7 @@
     "medication": "Evento de medicamento",
     "symptom": "Evento de síntoma",
     "goal": "Evento de objetivo",
-    "note": "Evento de nota"
+    "note": "Evento de nota",
+    "check_in": "Evento de registro diario"
   }
 }

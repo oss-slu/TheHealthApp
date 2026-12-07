@@ -24,7 +24,8 @@
     "medication": "药物",
     "symptom": "症状",
     "goal": "目标",
-    "note": "备注"
+    "note": "备注",
+    "check_in": "每日记录"
   },
   "sources": {
     "health_risk_assessment": "健康风险评估",
@@ -34,7 +35,8 @@
     "medication_dose": "用药剂量活动",
     "manual_symptom": "已记录症状",
     "user_goal": "已创建健康目标",
-    "user_note": "已创建健康备注"
+    "user_note": "已创建健康备注",
+    "daily_check_in": "已完成每日状态记录"
   },
   "iconLabels": {
     "assessment": "评估事件",
@@ -42,6 +44,7 @@
     "medication": "药物事件",
     "symptom": "症状事件",
     "goal": "目标事件",
-    "note": "备注事件"
+    "note": "备注事件",
+    "check_in": "每日记录事件"
   }
 }

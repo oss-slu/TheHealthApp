@@ -12,6 +12,25 @@ const ACTIVITY_LIMIT = 5;
 const MEASUREMENT_LIMIT = 6;
 const MEDICATION_LIMIT = 4;
 
+const CHECK_IN_FEELINGS = [
+  { value: 'good', labelKey: 'dashboard:dailyCheckIn.good' },
+  { value: 'okay', labelKey: 'dashboard:dailyCheckIn.okay' },
+  { value: 'not_well', labelKey: 'dashboard:dailyCheckIn.notWell' },
+];
+
+const FEELING_LABEL_KEYS = Object.fromEntries(
+  CHECK_IN_FEELINGS.map(({ value, labelKey }) => [value, labelKey])
+);
+
+// Next actions the backend can suggest, keyed by action key.
+const NEXT_ACTIONS = {
+  complete_questionnaire: {
+    titleKey: 'dashboard:nextAction.title',
+    descriptionKey: 'dashboard:nextAction.description',
+    ctaKey: 'dashboard:nextAction.cta',
+  },
+};
+
 const TOOLS = [
   {
     path: '/health-summary',
@@ -71,18 +90,22 @@ const Dashboard = () => {
   const [nextActionLoading, setNextActionLoading] = useState(true);
   const [nextActionError, setNextActionError] = useState(false);
   const [nextActionDismissing, setNextActionDismissing] = useState(false);
+  const [nextActionDismissError, setNextActionDismissError] = useState(false);
   const [checkIn, setCheckIn] = useState(null);
   const [checkInLoading, setCheckInLoading] = useState(true);
   const [checkInSubmitting, setCheckInSubmitting] = useState(false);
   const [checkInError, setCheckInError] = useState(false);
+  const [checkInSubmitError, setCheckInSubmitError] = useState(false);
   const [checkInFeeling, setCheckInFeeling] = useState('');
   const [checkInCompleted, setCheckInCompleted] = useState(false);
 
-  const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const userTimezone =
+    Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
   const loadDailyCheckIn = useCallback(async () => {
     setCheckInLoading(true);
     setCheckInError(false);
+    setCheckInSubmitError(false);
 
     try {
       const response = await apiClient.get('/users/me/daily-check-in', {
@@ -105,13 +128,13 @@ const Dashboard = () => {
     if (!checkInFeeling || checkInSubmitting) return;
 
     setCheckInSubmitting(true);
-    setCheckInError(false);
+    setCheckInSubmitError(false);
 
     try {
       const response = await apiClient.post(
         '/users/me/daily-check-in',
         { feeling: checkInFeeling },
-        { params: { timezone: userTimezone } },
+        { params: { timezone: userTimezone } }
       );
 
       if (isMounted.current) {
@@ -122,7 +145,16 @@ const Dashboard = () => {
       }
     } catch (error) {
       console.error('Failed to submit daily check-in:', error);
-      if (isMounted.current) setCheckInError(true);
+      if (!isMounted.current) return;
+
+      if (error?.status === 409) {
+        // Already checked in today (for example, from another tab):
+        // show the saved check-in instead of an error.
+        void loadDailyCheckIn();
+      } else {
+        // Keep the form and the user's choice so they can try again.
+        setCheckInSubmitError(true);
+      }
     } finally {
       if (isMounted.current) setCheckInSubmitting(false);
     }
@@ -131,12 +163,15 @@ const Dashboard = () => {
   const loadNextAction = useCallback(async () => {
     setNextActionLoading(true);
     setNextActionError(false);
+    setNextActionDismissError(false);
 
     try {
       const response = await apiClient.get('/users/me/next-action');
 
       if (isMounted.current) {
-        setNextAction(response?.action || null);
+        const action = response?.action;
+        // Only show actions this version of the app knows how to describe.
+        setNextAction(action && NEXT_ACTIONS[action.key] ? action : null);
       }
     } catch (error) {
       console.error('Failed to load dashboard next action:', error);
@@ -150,7 +185,7 @@ const Dashboard = () => {
     if (!nextAction || nextActionDismissing) return;
 
     setNextActionDismissing(true);
-    setNextActionError(false);
+    setNextActionDismissError(false);
 
     try {
       await apiClient.post('/users/me/next-action/dismiss', {
@@ -162,7 +197,15 @@ const Dashboard = () => {
       }
     } catch (error) {
       console.error('Failed to dismiss dashboard next action:', error);
-      if (isMounted.current) setNextActionError(true);
+      if (!isMounted.current) return;
+
+      if (error?.status === 409) {
+        // The action no longer applies (for example, the questionnaire
+        // was completed elsewhere), so there is nothing left to dismiss.
+        setNextAction(null);
+      } else {
+        setNextActionDismissError(true);
+      }
     } finally {
       if (isMounted.current) setNextActionDismissing(false);
     }
@@ -271,7 +314,13 @@ const Dashboard = () => {
     void loadPrescriptions();
     void loadDailyCheckIn();
     void loadNextAction();
-  }, [loadActivity, loadMeasurements, loadPrescriptions, loadDailyCheckIn, loadNextAction]);
+  }, [
+    loadActivity,
+    loadMeasurements,
+    loadPrescriptions,
+    loadDailyCheckIn,
+    loadNextAction,
+  ]);
 
   const primaryHref = questionnaireComplete
     ? '/modules/framingham-risk'
@@ -319,10 +368,9 @@ const Dashboard = () => {
               </span>
             </span>
           </Link>
-
         </section>
 
-          {(nextActionLoading || nextActionError || nextAction) && (
+        {(nextActionLoading || nextActionError || nextAction) && (
           <section
             aria-labelledby="next-action-heading"
             className="surface-elevated p-5 sm:p-6"
@@ -349,10 +397,10 @@ const Dashboard = () => {
                       id="next-action-heading"
                       className="mt-2 font-display text-xl font-semibold"
                     >
-                      {t('dashboard:nextAction.title')}
+                      {t(NEXT_ACTIONS[nextAction.key].titleKey)}
                     </h2>
                     <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                      {t('dashboard:nextAction.description')}
+                      {t(NEXT_ACTIONS[nextAction.key].descriptionKey)}
                     </p>
                   </div>
 
@@ -368,11 +416,17 @@ const Dashboard = () => {
                   </button>
                 </div>
 
+                {nextActionDismissError && (
+                  <ErrorAlert className="mt-4">
+                    {t('dashboard:nextAction.dismissError')}
+                  </ErrorAlert>
+                )}
+
                 <Link
                   to={nextAction.href}
                   className="mt-4 inline-flex items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-brand-700)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-800)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                 >
-                  {t('dashboard:nextAction.cta')}
+                  {t(NEXT_ACTIONS[nextAction.key].ctaKey)}
                   <span aria-hidden="true">→</span>
                 </Link>
               </>
@@ -409,18 +463,18 @@ const Dashboard = () => {
             </ErrorAlert>
           ) : checkInCompleted ? (
             <div
-              className="rounded-[var(--radius-md)] bg-[var(--surface-subtle)] p-4"
+              className="rounded-[var(--radius-md)] bg-[var(--surface-muted)] p-4"
               role="status"
               aria-live="polite"
             >
               <p className="font-semibold text-[var(--text-primary)]">
                 {t('dashboard:dailyCheckIn.completed')}
               </p>
-              {checkIn?.feeling && (
+              {FEELING_LABEL_KEYS[checkIn?.feeling] && (
                 <p className="mt-2 text-sm text-[var(--text-secondary)]">
                   {t('dashboard:dailyCheckIn.completedFeeling')}{' '}
                   <span className="font-semibold text-[var(--text-primary)]">
-                    {t(`dashboard:dailyCheckIn.${checkIn.feeling}`)}
+                    {t(FEELING_LABEL_KEYS[checkIn.feeling])}
                   </span>
                 </p>
               )}
@@ -439,13 +493,13 @@ const Dashboard = () => {
                 </legend>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  {['good', 'okay', 'not_well'].map((feeling) => (
+                  {CHECK_IN_FEELINGS.map(({ value: feeling, labelKey }) => (
                     <label
                       key={feeling}
                       className={`flex cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border p-4 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)] ${
                         checkInFeeling === feeling
-                          ? 'border-[var(--color-brand-600)] bg-[var(--surface-subtle)]'
-                          : 'border-[var(--border-default)]'
+                          ? 'border-[var(--color-brand-600)] bg-[var(--surface-muted)]'
+                          : 'border-[var(--surface-border)]'
                       }`}
                     >
                       <input
@@ -457,17 +511,15 @@ const Dashboard = () => {
                         className="h-4 w-4 accent-[var(--color-brand-600)]"
                       />
                       <span className="text-sm font-medium text-[var(--text-primary)]">
-                        {t(`dashboard:dailyCheckIn.${feeling === 'not_well' ? 'notWell' : feeling}`)}
+                        {t(labelKey)}
                       </span>
                     </label>
                   ))}
                 </div>
               </fieldset>
 
-              {checkInError && (
-                <p role="alert" className="text-sm text-[var(--color-danger-700)]">
-                  {t('dashboard:dailyCheckIn.error')}
-                </p>
+              {checkInSubmitError && (
+                <ErrorAlert>{t('dashboard:dailyCheckIn.saveError')}</ErrorAlert>
               )}
 
               <button
@@ -483,8 +535,7 @@ const Dashboard = () => {
           )}
         </section>
 
-
-                <section aria-labelledby="dashboard-status-heading">
+        <section aria-labelledby="dashboard-status-heading">
           <div className="mb-4 flex items-end justify-between gap-3">
             <h2
               id="dashboard-status-heading"

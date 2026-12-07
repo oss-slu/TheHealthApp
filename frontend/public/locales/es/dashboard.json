@@ -75,7 +75,8 @@
     "errorTitle": "Registro no disponible",
     "error": "No se pudo cargar o guardar tu registro diario.",
     "retry": "Intentar de nuevo",
-    "selectFeeling": "Selecciona cómo te sientes antes de guardar."
+    "selectFeeling": "Selecciona cómo te sientes antes de guardar.",
+    "saveError": "No se pudo guardar tu registro diario. Inténtalo de nuevo."
   },
   "nextAction": {
     "heading": "Tu siguiente paso",
@@ -87,6 +88,7 @@
     "loading": "Cargando tu siguiente paso...",
     "errorTitle": "Siguiente paso no disponible",
     "error": "No se pudo cargar tu siguiente paso. Inténtalo de nuevo.",
-    "retry": "Intentar de nuevo"
+    "retry": "Intentar de nuevo",
+    "dismissError": "No se pudo descartar este paso. Inténtalo de nuevo."
   }
 }

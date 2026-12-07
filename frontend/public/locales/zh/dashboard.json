@@ -75,7 +75,8 @@
     "errorTitle": "暂时无法使用记录功能",
     "error": "无法加载或保存您的每日记录。",
     "retry": "重试",
-    "selectFeeling": "保存前请选择您今天的感受。"
+    "selectFeeling": "保存前请选择您今天的感受。",
+    "saveError": "无法保存您的每日记录。请重试。"
   },
   "nextAction": {
     "heading": "你的下一步",
@@ -87,6 +88,7 @@
     "loading": "正在加载你的下一步...",
     "errorTitle": "下一步暂不可用",
     "error": "无法加载你的下一步。请重试。",
-    "retry": "重试"
+    "retry": "重试",
+    "dismissError": "无法关闭此步骤。请重试。"
   }
 }

@@ -24,7 +24,8 @@
     "medication": "الدواء",
     "symptom": "العَرَض",
     "goal": "الهدف",
-    "note": "ملاحظة"
+    "note": "ملاحظة",
+    "check_in": "تسجيل الحالة"
   },
   "sources": {
     "health_risk_assessment": "تقييم المخاطر الصحية",
@@ -34,7 +35,8 @@
     "medication_dose": "نشاط جرعة الدواء",
     "manual_symptom": "تم تسجيل عَرَض",
     "user_goal": "تم إنشاء هدف صحي",
-    "user_note": "تم إنشاء ملاحظة صحية"
+    "user_note": "تم إنشاء ملاحظة صحية",
+    "daily_check_in": "تم إكمال تسجيل الحالة اليومية"
   },
   "iconLabels": {
     "assessment": "حدث تقييم",
@@ -42,6 +44,7 @@
     "medication": "حدث دواء",
     "symptom": "حدث عَرَض",
     "goal": "حدث هدف",
-    "note": "حدث ملاحظة"
+    "note": "حدث ملاحظة",
+    "check_in": "حدث تسجيل الحالة"
   }
 }

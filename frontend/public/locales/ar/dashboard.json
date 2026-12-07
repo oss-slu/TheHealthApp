@@ -58,7 +58,8 @@
   "goalsHeading": "الأهداف الصحية",
   "goalsUnavailable": "ميزة تتبع الأهداف غير متاحة بعد",
   "goalsUnavailableDesc": "ستظهر أهدافك الصحية هنا عند توفر هذه الميزة.",
-  "addMeasurement": "إضافة قياس",
+  "manageConnectedApps": "إدارة التطبيقات المتصلة",
+  "connectHealthApp": "ربط تطبيق صحي",
   "dailyCheckIn": {
     "heading": "تسجيل الحالة اليومية",
     "question": "كيف تشعر اليوم؟",
@@ -76,7 +77,7 @@
     "retry": "إعادة المحاولة",
     "selectFeeling": "يرجى اختيار ما تشعر به قبل الحفظ."
   },
-    "nextAction": {
+  "nextAction": {
     "heading": "خطوتك التالية",
     "title": "أكمل استبيانك الصحي",
     "description": "أكمل الاستبيان للمساعدة في تخصيص لوحة معلوماتك الصحية.",

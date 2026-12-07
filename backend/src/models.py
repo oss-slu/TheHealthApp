@@ -789,6 +789,7 @@ class ImportedMeasurement(Document):
             IndexModel([("user_id", 1), ("connection_id", 1)]),
         ]
 
+
 class ImportedMeasurementResponse(BaseModel):
     id: uuid.UUID
     provider: str
@@ -798,8 +799,8 @@ class ImportedMeasurementResponse(BaseModel):
     recorded_at: datetime
     imported_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
 
 class IntegrationProviderInfo(BaseModel):
     id: str

@@ -58,7 +58,8 @@
   "goalsHeading": "Health goals",
   "goalsUnavailable": "Goal tracking isn't available yet",
   "goalsUnavailableDesc": "Health goal tracking will appear here when this feature becomes available.",
-  "addMeasurement": "Add a measurement",
+  "manageConnectedApps": "Manage connected apps",
+  "connectHealthApp": "Connect a health app",
   "dailyCheckIn": {
     "heading": "Daily check-in",
     "question": "How are you feeling today?",
@@ -76,7 +77,7 @@
     "retry": "Try again",
     "selectFeeling": "Please choose how you're feeling before saving."
   },
-    "nextAction": {
+  "nextAction": {
     "heading": "Your next step",
     "title": "Complete your health questionnaire",
     "description": "Finish your questionnaire to help personalize your health dashboard.",

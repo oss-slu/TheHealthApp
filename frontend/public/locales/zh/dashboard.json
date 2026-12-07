@@ -58,7 +58,8 @@
   "goalsHeading": "健康目标",
   "goalsUnavailable": "目标跟踪功能尚未开放",
   "goalsUnavailableDesc": "此功能开放后，您的健康目标将显示在这里。",
-  "addMeasurement": "添加一项测量",
+  "manageConnectedApps": "管理已连接的应用",
+  "connectHealthApp": "连接健康应用",
   "dailyCheckIn": {
     "heading": "每日状态记录",
     "question": "您今天感觉怎么样？",
@@ -76,7 +77,7 @@
     "retry": "重试",
     "selectFeeling": "保存前请选择您今天的感受。"
   },
-    "nextAction": {
+  "nextAction": {
     "heading": "你的下一步",
     "title": "完成健康问卷",
     "description": "完成问卷，帮助个性化你的健康仪表板。",

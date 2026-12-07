@@ -58,7 +58,8 @@
   "goalsHeading": "Objetivos de salud",
   "goalsUnavailable": "El seguimiento de objetivos aún no está disponible",
   "goalsUnavailableDesc": "El seguimiento de objetivos de salud aparecerá aquí cuando esta función esté disponible.",
-  "addMeasurement": "Añadir una medición",
+  "manageConnectedApps": "Administrar aplicaciones conectadas",
+  "connectHealthApp": "Conectar una aplicación de salud",
   "dailyCheckIn": {
     "heading": "Registro diario",
     "question": "¿Cómo te sientes hoy?",
@@ -76,7 +77,7 @@
     "retry": "Intentar de nuevo",
     "selectFeeling": "Selecciona cómo te sientes antes de guardar."
   },
-    "nextAction": {
+  "nextAction": {
     "heading": "Tu siguiente paso",
     "title": "Completa tu cuestionario de salud",
     "description": "Completa el cuestionario para personalizar tu panel de salud.",

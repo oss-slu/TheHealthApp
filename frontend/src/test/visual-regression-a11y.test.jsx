@@ -43,20 +43,30 @@ describe('Issue #160: Responsive, Accessibility, RTL, and Visual Regression Veri
 
     it('renders dashboard correctly at mobile viewport dimensions (375px)', () => {
       setViewport(375, 667);
-      const { container } = renderWithProviders(<Dashboard />, { route: '/dashboard' });
+      const { container } = renderWithProviders(<Dashboard />, {
+        route: '/dashboard',
+      });
 
       const responsiveGrid = container.querySelector('.grid');
       expect(responsiveGrid).toBeInTheDocument();
-      expect(screen.getAllByRole('heading', { level: 2 }).length).toBeGreaterThan(0);
+      expect(
+        screen.getAllByRole('heading', { level: 2 }).length
+      ).toBeGreaterThan(0);
     });
 
     it('renders dashboard correctly at desktop viewport dimensions (1280px)', () => {
       setViewport(1280, 800);
-      const { container } = renderWithProviders(<Dashboard />, { route: '/dashboard' });
+      const { container } = renderWithProviders(<Dashboard />, {
+        route: '/dashboard',
+      });
 
-      const responsiveGrid = container.querySelector('.grid-cols-1.md\\:grid-cols-2');
+      const responsiveGrid = container.querySelector(
+        '.grid-cols-1.md\\:grid-cols-2'
+      );
       expect(responsiveGrid).toBeInTheDocument();
-      expect(screen.getByRole('main') || container.firstChild).toBeInTheDocument();
+      expect(
+        screen.getByRole('main') || container.firstChild
+      ).toBeInTheDocument();
     });
   });
 
@@ -82,7 +92,9 @@ describe('Issue #160: Responsive, Accessibility, RTL, and Visual Regression Veri
       ];
 
       expectedPaths.forEach((path) => {
-        const matched = links.find((link) => link.getAttribute('href') === path);
+        const matched = links.find(
+          (link) => link.getAttribute('href') === path
+        );
         expect(matched).toBeInTheDocument();
       });
     });
@@ -101,8 +113,10 @@ describe('Issue #160: Responsive, Accessibility, RTL, and Visual Regression Veri
   });
 
   describe('3. Arabic RTL Layout & Interaction', () => {
-        it('renders dashboard with Arabic locale, dir="rtl", and lang="ar"', () => {
-      const { container } = renderWithRTL(<Dashboard />, { route: '/dashboard' });
+    it('renders dashboard with Arabic locale, dir="rtl", and lang="ar"', () => {
+      const { container } = renderWithRTL(<Dashboard />, {
+        route: '/dashboard',
+      });
 
       expect(document.documentElement.dir).toBe('rtl');
       expect(document.documentElement.lang).toBe('ar');
@@ -128,18 +142,26 @@ describe('Issue #160: Responsive, Accessibility, RTL, and Visual Regression Veri
         dispatchEvent: vi.fn(),
       }));
 
-      const { container } = renderWithProviders(<Dashboard />, { route: '/dashboard' });
+      const { container } = renderWithProviders(<Dashboard />, {
+        route: '/dashboard',
+      });
 
-      expect(window.matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(true);
+      expect(
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ).toBe(true);
 
-      const transitionElements = container.querySelectorAll('.transition-shadow, .transition-colors');
+      const transitionElements = container.querySelectorAll(
+        '.transition-shadow, .transition-colors'
+      );
       expect(transitionElements.length).toBeGreaterThan(0);
     });
   });
 
   describe('5. Visual Regression DOM Snapshots', () => {
     it('matches visual DOM snapshot for mobile and desktop views', async () => {
-      const { asFragment } = renderWithProviders(<Dashboard />, { route: '/dashboard' });
+      const { asFragment } = renderWithProviders(<Dashboard />, {
+        route: '/dashboard',
+      });
 
       await waitFor(() => {
         expect(screen.getByText('Incomplete')).toBeInTheDocument();

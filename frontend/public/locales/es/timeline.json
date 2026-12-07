@@ -1,4 +1,3 @@
-
 {
   "navLabel": "Cronología de salud",
   "dashboardDescription": "Consulta tu actividad de salud en orden cronológico.",
@@ -13,12 +12,11 @@
   "emptyTitle": "Todavía no hay actividad de salud",
   "emptyDescription": "Tu actividad de salud aparecerá aquí cuando completes evaluaciones, registres mediciones y utilices las funciones de salud.",
   "filteredEmptyTitle": "No hay actividad coincidente",
-  "filteredEmptyDescription": "Todavía no se ha registrado ninguna actividad de {{category}}.",
+  "filteredEmptyDescription": "Todavía no se ha registrado ninguna actividad en la categoría {{category}}.",
   "loadMore": "Cargar más",
   "loadingMore": "Cargando más eventos...",
   "loadMoreError": "No se pudieron cargar más eventos. Inténtalo de nuevo.",
   "eventDate": "Fecha",
-  "eventType": "Tipo de evento",
   "viewRelated": "Ver información relacionada",
   "categories": {
     "assessment": "Evaluación",

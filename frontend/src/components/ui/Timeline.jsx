@@ -4,7 +4,10 @@ import { Link } from 'react-router-dom';
 const Timeline = ({ items = [], emptyLabel, className = '' }) => {
   if (!items.length) {
     return (
-      <p className={`text-sm text-[var(--text-secondary)] ${className}`} data-testid="timeline-empty">
+      <p
+        className={`text-sm text-[var(--text-secondary)] ${className}`}
+        data-testid="timeline-empty"
+      >
         {emptyLabel}
       </p>
     );
@@ -19,8 +22,9 @@ const Timeline = ({ items = [], emptyLabel, className = '' }) => {
         <li key={item.id} className="relative">
           <span
             className="absolute -start-[1.4rem] top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-elevated)] text-base ring-2 ring-[var(--surface-border)]"
-            role="img"
-            aria-label={item.iconLabel || undefined}
+            {...(item.iconLabel
+              ? { role: 'img', 'aria-label': item.iconLabel }
+              : { 'aria-hidden': true })}
           >
             {item.icon || '•'}
           </span>
@@ -44,7 +48,7 @@ const Timeline = ({ items = [], emptyLabel, className = '' }) => {
           {item.href && item.linkLabel && (
             <Link
               to={item.href}
-              className="mt-2 inline-block text-sm font-semibold text-[var(--text-link)] underline underline-offset-2"
+              className="mt-2 inline-block text-sm font-semibold text-[var(--color-brand-700)] underline underline-offset-2"
             >
               {item.linkLabel}
             </Link>

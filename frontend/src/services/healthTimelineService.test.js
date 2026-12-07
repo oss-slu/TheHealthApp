@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import apiClient from '../api/client';
 import { healthTimelineService } from './healthTimelineService';

@@ -1,9 +1,11 @@
 import uuid
+import re
 from beanie import Document, Indexed
-from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 from enum import Enum
-from datetime import datetime
-from typing import Optional, Annotated, Generic, TypeVar
+from datetime import date, datetime, timezone
+from typing import Optional, Annotated, Generic, TypeVar, Any, Literal
+from pymongo import IndexModel
 
 # --- Consent (must match frontend CURRENT_CONSENT_VERSION) ---
 CURRENT_CONSENT_VERSION = "v1.0"
@@ -12,12 +14,48 @@ CURRENT_CONSENT_VERSION = "v1.0"
 class GenderEnum(str, Enum):
     female = "female"; male = "male"; other = "other"; na = "na"
 
+
+def age_from_date_of_birth(date_of_birth: date, today: date | None = None) -> int:
+    current_date = today or datetime.now(timezone.utc).date()
+    if date_of_birth > current_date:
+        raise ValueError("Date of birth cannot be in the future")
+
+    return current_date.year - date_of_birth.year - (
+        (current_date.month, current_date.day)
+        < (date_of_birth.month, date_of_birth.day)
+    )
+
+
+def validate_date_of_birth(date_of_birth: date) -> date:
+    age = age_from_date_of_birth(date_of_birth)
+    if age < 13 or age > 120:
+        raise ValueError("Date of birth must correspond to an age between 13 and 120")
+    return date_of_birth
+
+
+def normalize_phone(phone: Any) -> Any:
+    """Normalize phone number by removing formatting characters while preserving a leading '+'.
+
+    Leaves non-string values unchanged so Pydantic can report validation errors.
+    """
+    if not isinstance(phone, str):
+        return phone
+    stripped = phone.strip()
+    if not stripped:
+        return stripped
+    has_plus = stripped.startswith("+")
+    rest = stripped[1:] if has_plus else stripped
+    cleaned = re.sub(r'[\s\-().+]', '', rest)
+    return f"+{cleaned}" if has_plus else cleaned
+
+
 # --- Database Model ---
 class User(Document):
     id: uuid.UUID = Field(default_factory=uuid.uuid4)
     username: Annotated[str, Indexed(unique=True)]
     name: str = Field(min_length=2, max_length=50)
-    age: int = Field(gt=12, lt=121)
+    date_of_birth: Optional[date] = None
+    age: Optional[int] = None
     gender: GenderEnum
     phone: Annotated[str, Indexed(unique=True)]
     password_hash: str
@@ -53,6 +91,7 @@ class RevokedToken(Document):
 class Questionnaire(Document):
     """Stores a user's completed health questionnaire."""
 
+    timeline_reference_id: uuid.UUID = Field(default_factory=uuid.uuid4)
     user_id: uuid.UUID = Indexed()
 
     first_name: str
@@ -85,10 +124,21 @@ class Questionnaire(Document):
 class UserCreate(BaseModel):
     username: Annotated[str, StringConstraints(min_length=2, max_length=50)]
     name: Annotated[str, StringConstraints(min_length=2, max_length=50)]
-    age: int = Field(..., gt=12, lt=121)
+    date_of_birth: date
     gender: GenderEnum
     phone: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r'^\+?[0-9]{10,15}$')]
     password: str
+
+    @field_validator('phone', mode='before')
+    @classmethod
+    def normalize_phone_value(cls, v: Any) -> Any:
+        return normalize_phone(v)
+
+    @field_validator('date_of_birth')
+    @classmethod
+    def validate_birth_date(cls, value: date) -> date:
+        return validate_date_of_birth(value)
+
     @field_validator('password', mode='after')
     def password_complexity(cls, v: str) -> str:
         if len(v) < 8: raise ValueError('Password must be at least 8 characters long')
@@ -98,8 +148,18 @@ class UserCreate(BaseModel):
 
 class UserUpdate(BaseModel):
     name: Optional[Annotated[str, StringConstraints(min_length=2, max_length=50)]] = None
-    age: Optional[int] = Field(None, gt=12, lt=121)
+    date_of_birth: Optional[date] = None
     phone: Optional[Annotated[str, StringConstraints(strip_whitespace=True, pattern=r'^\+?[0-9]{10,15}$')]] = None
+
+    @field_validator('phone', mode='before')
+    @classmethod
+    def normalize_phone_value(cls, v: Any) -> Any:
+        return normalize_phone(v)
+
+    @field_validator('date_of_birth')
+    @classmethod
+    def validate_birth_date(cls, value: Optional[date]) -> Optional[date]:
+        return validate_date_of_birth(value) if value is not None else None
 
 class UserLogin(BaseModel):
     username: str; password: str
@@ -122,7 +182,8 @@ class UserResponse(BaseModel):
     id: uuid.UUID
     username: str
     name: str
-    age: int
+    date_of_birth: Optional[date] = None
+    age: Optional[int] = None
     gender: GenderEnum
     phone: str
     photo_url: Optional[str] = None
@@ -132,6 +193,23 @@ class UserResponse(BaseModel):
     marketing: bool = False
     class Config:
         from_attributes = True
+
+    @model_validator(mode='before')
+    @classmethod
+    def derive_age(cls, value):
+        if isinstance(value, User):
+            data = value.model_dump()
+        elif isinstance(value, dict):
+            data = value.copy()
+        else:
+            return value
+
+        date_of_birth = data.get('date_of_birth')
+        if date_of_birth is not None:
+            if isinstance(date_of_birth, str):
+                date_of_birth = date.fromisoformat(date_of_birth)
+            data['age'] = age_from_date_of_birth(date_of_birth)
+        return data
 
 
 class ConsentSubmit(BaseModel):
@@ -162,7 +240,7 @@ class SignupResponse(BaseModel):
 class QuestionnaireSubmit(BaseModel):
     firstName: str = Field(..., min_length=1, max_length=100)
     lastName: str = Field(..., min_length=1, max_length=100)
-    dateOfBirth: str = Field(..., min_length=1)
+    dateOfBirth: date
     gender: GenderEnum
     email: str = Field(..., min_length=1, max_length=255)
     phone: Optional[str] = None
@@ -178,6 +256,11 @@ class QuestionnaireSubmit(BaseModel):
     alcoholConsumption: str = Field(..., min_length=1)
     sleepHours: Optional[str] = None
     stressLevel: Optional[str] = None
+
+    @field_validator('dateOfBirth')
+    @classmethod
+    def validate_birth_date(cls, value: date) -> date:
+        return validate_date_of_birth(value)
     
 
 
@@ -226,13 +309,9 @@ class RiskCategoryEnum(str, Enum):
 
 class HealthRiskInput(BaseModel):
     """Input schema for health risk calculation based on simplified Framingham model."""
-    
-    age: int = Field(
-        ..., 
-        ge=20, 
-        le=120,
-        description="Age in years (20-120)"
-    )
+
+    age: Optional[int] = Field(None, ge=20, le=120, description="Derived from date of birth by the endpoint")
+    date_of_birth: Optional[date] = None
     gender: GenderEnum = Field(
         ...,
         description="Biological sex for risk calculation"
@@ -267,6 +346,11 @@ class HealthRiskInput(BaseModel):
         ...,
         description="Diabetes status"
     )
+
+    @field_validator('date_of_birth')
+    @classmethod
+    def validate_birth_date(cls, value: Optional[date]) -> Optional[date]:
+        return validate_date_of_birth(value) if value is not None else None
 
     @field_validator('gender', mode='after')
     def validate_gender_for_risk(cls, v: GenderEnum) -> GenderEnum:
@@ -325,6 +409,555 @@ class HealthRiskOutput(BaseModel):
                 "Please consult a healthcare professional for medical advice.",
         description="Medical disclaimer"
     )
+
+class HealthRiskAssessment(Document):
+    user_id: uuid.UUID = Indexed()
+    result: HealthRiskOutput
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    class Settings:
+        name = "health_risk_assessments"
+class Prescription(Document):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4)
+    user_id: uuid.UUID
+    medication_name: str
+    dosage: str
+    frequency: str
+    next_dose: Optional[datetime] = None
+    archived: bool = False
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    archived_at: Optional[datetime] = None
+
+    class Settings:
+        name = "prescriptions"
+
+
+class PrescriptionCreate(BaseModel):
+    medication_name: str
+    dosage: str
+    frequency: str
+    next_dose: Optional[datetime] = None
+
+    @field_validator("medication_name", "dosage", "frequency")
+    @classmethod
+    def validate_required_text(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("This field cannot be blank")
+        return value
+
+
+class PrescriptionUpdate(BaseModel):
+    medication_name: Optional[str] = None
+    dosage: Optional[str] = None
+    frequency: Optional[str] = None
+    next_dose: Optional[datetime] = None
+
+    @field_validator("medication_name", "dosage", "frequency", mode="before")
+    @classmethod
+    def validate_optional_text(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            raise ValueError("This field cannot be blank")
+
+        if isinstance(value, str):
+            value = value.strip()
+            if not value:
+                raise ValueError("This field cannot be blank")
+        return value
+
+
+class PrescriptionResponse(BaseModel):
+    id: uuid.UUID
+    medication_name: str
+    dosage: str
+    frequency: str
+    next_dose: Optional[datetime] = None
+    archived: bool = False
+    created_at: datetime
+    updated_at: datetime
+    archived_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+
+class DoseStatus(str, Enum):
+    taken = "taken"
+    skipped = "skipped"
+
+
+class MedicationDose(Document):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4)
+    user_id: uuid.UUID
+    prescription_id: uuid.UUID
+    scheduled_date: date
+    status: DoseStatus
+    recorded_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
+
+    class Settings:
+        name = "medication_doses"
+        indexes = [
+            IndexModel(
+                [
+                    ("user_id", 1),
+                    ("prescription_id", 1),
+                    ("scheduled_date", 1),
+                ],
+                unique=True,
+            )
+        ]
+
+
+class MedicationDoseCreate(BaseModel):
+    scheduled_date: date
+    status: DoseStatus
+
+
+class MedicationDoseResponse(BaseModel):
+    id: uuid.UUID
+    prescription_id: uuid.UUID
+    scheduled_date: date
+    status: DoseStatus
+    recorded_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class CheckInFeeling(str, Enum):
+    good = "good"
+    okay = "okay"
+    not_well = "not_well"
+
+
+class DailyCheckIn(Document):
+    """A user's daily wellness check-in."""
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4)
+    user_id: uuid.UUID
+    check_in_date: date
+    feeling: CheckInFeeling
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
+
+    class Settings:
+        name = "daily_check_ins"
+        indexes = [
+            IndexModel(
+                [("user_id", 1), ("check_in_date", 1)],
+                unique=True,
+            )
+        ]
+
+
+class NextActionDismissal(Document):
+    """Stores a user's dismissed dashboard next actions."""
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4)
+    user_id: uuid.UUID
+    action_key: str = Field(min_length=1, max_length=100)
+    dismissed_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
+
+    class Settings:
+        name = "next_action_dismissals"
+        indexes = [
+            IndexModel(
+                [("user_id", 1), ("action_key", 1)],
+                unique=True,
+            )
+        ]
+
+
+class HealthEventCategory(str, Enum):
+    assessment = "assessment"
+    measurement = "measurement"
+    medication = "medication"
+    symptom = "symptom"
+    goal = "goal"
+    note = "note"
+    check_in = "check_in"
+
+
+class HealthEventSource(str, Enum):
+    health_risk_assessment = "health_risk_assessment"
+    questionnaire = "questionnaire"
+    manual_measurement = "manual_measurement"
+    prescription = "prescription"
+    medication_dose = "medication_dose"
+    manual_symptom = "manual_symptom"
+    user_goal = "user_goal"
+    user_note = "user_note"
+    daily_check_in = "daily_check_in"
+
+
+HEALTH_EVENT_SOURCE_CATEGORIES = {
+    HealthEventSource.health_risk_assessment: HealthEventCategory.assessment,
+    HealthEventSource.questionnaire: HealthEventCategory.assessment,
+    HealthEventSource.manual_measurement: HealthEventCategory.measurement,
+    HealthEventSource.prescription: HealthEventCategory.medication,
+    HealthEventSource.medication_dose: HealthEventCategory.medication,
+    HealthEventSource.manual_symptom: HealthEventCategory.symptom,
+    HealthEventSource.user_goal: HealthEventCategory.goal,
+    HealthEventSource.user_note: HealthEventCategory.note,
+    HealthEventSource.daily_check_in: HealthEventCategory.check_in,
+}
+
+HEALTH_EVENT_SOURCE_REFERENCE_TYPES = {
+    HealthEventSource.health_risk_assessment: "health_risk_assessment",
+    HealthEventSource.questionnaire: "questionnaire",
+    HealthEventSource.manual_measurement: "measurement",
+    HealthEventSource.prescription: "prescription",
+    HealthEventSource.medication_dose: "medication_dose",
+    HealthEventSource.manual_symptom: "symptom",
+    HealthEventSource.user_goal: "goal",
+    HealthEventSource.user_note: "note",
+    HealthEventSource.daily_check_in: "daily_check_in",
+}
+
+
+class HealthEventReference(BaseModel):
+    """Identifies the record containing the event's detailed information."""
+
+    entity_type: str = Field(min_length=1, max_length=50)
+    entity_id: uuid.UUID
+
+def _validate_event_timestamp(value: datetime) -> datetime:
+    """Require timezone-aware timestamps and normalize them to UTC."""
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError("occurred_at must include a timezone")
+    return value.astimezone(timezone.utc)
+
+
+def _validate_event_details(
+    category: HealthEventCategory,
+    source: HealthEventSource,
+    detail_reference: HealthEventReference,
+) -> None:
+    """Validate that an event's category, source, and reference agree."""
+    expected_category = HEALTH_EVENT_SOURCE_CATEGORIES[source]
+    if category != expected_category:
+        raise ValueError(
+            f"Source '{source.value}' is not valid "
+            f"for category '{category.value}'"
+        )
+
+    expected_reference_type = HEALTH_EVENT_SOURCE_REFERENCE_TYPES[source]
+    if detail_reference.entity_type != expected_reference_type:
+        raise ValueError(
+            f"Source '{source.value}' requires a detail reference "
+            f"of type '{expected_reference_type}'"
+        )
+
+class HealthEvent(Document):
+    """Common, user-owned event record for the personal health timeline."""
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4)
+    user_id: uuid.UUID = Indexed()
+    category: HealthEventCategory
+    source: HealthEventSource
+    occurred_at: datetime
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
+    detail_reference: HealthEventReference
+
+    @field_validator("occurred_at")
+    @classmethod
+    def validate_occurred_at(cls, value):
+        return _validate_event_timestamp(value)
+
+    @model_validator(mode="after")
+    def validate_category_source(self):
+        _validate_event_details(
+            self.category,
+            self.source,
+            self.detail_reference,
+        )
+        return self
+
+    class Settings:
+        name = "health_events"
+        indexes = [
+            IndexModel([("user_id", 1), ("occurred_at", -1)])
+        ]
+
+
+class HealthEventCreate(BaseModel):
+    """Validated event data; ownership comes from the authenticated user."""
+
+    model_config = ConfigDict(extra="forbid")
+    category: HealthEventCategory
+    source: HealthEventSource
+    occurred_at: datetime
+    detail_reference: HealthEventReference
+
+    @field_validator("occurred_at")
+    @classmethod
+    def validate_occurred_at(cls, value):
+        return _validate_event_timestamp(value)
+
+    @model_validator(mode="after")
+    def validate_category_source(self):
+        _validate_event_details(
+            self.category,
+            self.source,
+            self.detail_reference,
+        )
+        return self
+
+
+class HealthEventResponse(BaseModel):
+    id: uuid.UUID
+    category: HealthEventCategory
+    source: HealthEventSource
+    occurred_at: datetime
+    created_at: datetime
+    detail_reference: HealthEventReference
+
+    model_config = ConfigDict(from_attributes=True)
+
+class HealthTimelineResponse(BaseModel):
+    events: list[HealthEventResponse]
+    total: int = Field(..., ge=0)
+    limit: int = Field(..., ge=1, le=100)
+    offset: int = Field(..., ge=0)
+    has_more: bool
+
+
+# --- Connected-health integrations (#202) ---
+class MeasurementType(str, Enum):
+    heart_rate = "heart_rate"
+    blood_pressure_systolic = "blood_pressure_systolic"
+    blood_pressure_diastolic = "blood_pressure_diastolic"
+    body_weight = "body_weight"
+    blood_glucose = "blood_glucose"
+    steps = "steps"
+
+
+class ConnectionStatus(str, Enum):
+    connected = "connected"
+    disconnected = "disconnected"
+
+
+class IntegrationConnection(Document):
+    """A user's explicit, read-only permission for one provider to import the listed measurement types."""
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4)
+    user_id: uuid.UUID
+    provider: str
+    granted_types: list[MeasurementType]
+    status: ConnectionStatus = ConnectionStatus.connected
+    connected_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    disconnected_at: Optional[datetime] = None
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    def allows(self, measurement_type: MeasurementType) -> bool:
+        return (
+            self.status == ConnectionStatus.connected
+            and measurement_type in self.granted_types
+        )
+
+    class Settings:
+        name = "integration_connections"
+        indexes = [
+            IndexModel([("user_id", 1), ("provider", 1)], unique=True),
+        ]
+
+
+class ImportedMeasurement(Document):
+    """A single imported value. Provenance fields record where and when it came from."""
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4)
+    user_id: uuid.UUID
+    connection_id: uuid.UUID
+    provider: str
+    source_record_id: Optional[str] = None
+    measurement_type: MeasurementType
+    value: float
+    unit: str
+    recorded_at: datetime
+    imported_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    class Settings:
+        name = "imported_measurements"
+        indexes = [
+            IndexModel([("user_id", 1), ("measurement_type", 1), ("recorded_at", -1)]),
+            IndexModel([("user_id", 1), ("connection_id", 1)]),
+        ]
+
+
+class ImportedMeasurementResponse(BaseModel):
+    id: uuid.UUID
+    provider: str
+    measurement_type: MeasurementType
+    value: float
+    unit: str
+    recorded_at: datetime
+    imported_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class IntegrationProviderInfo(BaseModel):
+    id: str
+    name: str
+    supported_types: list[MeasurementType]
+    limitations: str
+
+
+class IntegrationProvidersData(BaseModel):
+    enabled: bool
+    providers: list[IntegrationProviderInfo]
+
+
+class IntegrationConnectionCreate(BaseModel):
+    provider: str
+    granted_types: list[MeasurementType] = Field(min_length=1)
+
+    @field_validator("granted_types")
+    @classmethod
+    def deduplicate_types(cls, value: list[MeasurementType]) -> list[MeasurementType]:
+        return list(dict.fromkeys(value))
+
+
+class IntegrationConnectionResponse(BaseModel):
+    id: uuid.UUID
+    provider: str
+    granted_types: list[MeasurementType]
+    status: ConnectionStatus
+    connected_at: datetime
+    disconnected_at: Optional[datetime] = None
+    updated_at: datetime
+    imported_count: int = 0
+
+    class Config:
+        from_attributes = True
+
+
+class ConnectionDisconnectRequest(BaseModel):
+    delete_imported_data: bool = False
+
+
+class ConnectionActionResult(BaseModel):
+    """Result of disconnecting a provider or deleting its imported data."""
+
+    connection: IntegrationConnectionResponse
+    deleted_count: int
+
+class DailyCheckInCreate(BaseModel):
+    """Validated input for a daily wellness check-in."""
+
+    feeling: CheckInFeeling
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class DailyCheckInResponse(BaseModel):
+    """Daily check-in data returned to its owner."""
+
+    id: uuid.UUID
+    check_in_date: date
+    feeling: CheckInFeeling
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class NextActionDismissalCreate(BaseModel):
+    """Validated input for dismissing a dashboard next action."""
+
+    action_key: Literal["complete_questionnaire"]
+
+    model_config = ConfigDict(extra="forbid")
+
+
+# --- Medication reminders ---
+class MedicationReminder(Document):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4)
+    user_id: uuid.UUID
+    prescription_id: uuid.UUID
+    reminder_time: str
+    enabled: bool = False
+    paused: bool = False
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+    class Settings:
+        name = "medication_reminders"
+        indexes = [
+            IndexModel(
+                [
+                    ("user_id", 1),
+                    ("prescription_id", 1),
+                ],
+                unique=True,
+            )
+        ]
+
+
+class MedicationReminderCreate(BaseModel):
+    reminder_time: str
+
+    @field_validator("reminder_time")
+    @classmethod
+    def validate_reminder_time(cls, value: str) -> str:
+        import re
+
+        if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value):
+            raise ValueError("Reminder time must use HH:MM format")
+        return value
+
+
+class MedicationReminderUpdate(BaseModel):
+    reminder_time: Optional[str] = None
+    enabled: Optional[bool] = None
+    paused: Optional[bool] = None
+
+    @field_validator("reminder_time", mode="before")
+    @classmethod
+    def validate_reminder_time(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            raise ValueError("Reminder time cannot be null")
+
+        import re
+
+        if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value):
+            raise ValueError("Reminder time must use HH:MM format")
+        return value
+
+    @field_validator("enabled", mode="before")
+    @classmethod
+    def validate_enabled(cls, value: Optional[bool]) -> Optional[bool]:
+        if value is None:
+            raise ValueError("Enabled cannot be null")
+        return value
+
+    @field_validator("paused", mode="before")
+    @classmethod
+    def validate_paused(cls, value: Optional[bool]) -> Optional[bool]:
+        if value is None:
+            raise ValueError("Paused cannot be null")
+        return value
+
+
+class MedicationReminderResponse(BaseModel):
+    id: uuid.UUID
+    prescription_id: uuid.UUID
+    reminder_time: str
+    enabled: bool
+    paused: bool
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
 
 # --- Goal Management Schemas (#184) ---
 class GoalTypeEnum(str, Enum):

@@ -173,7 +173,7 @@ describe('Login', () => {
     it('shows error message on login failure', async () => {
       const user = userEvent.setup();
       mockLogin.mockRejectedValueOnce({
-        messageKey: 'errors.generic',
+        messageKey: 'errors:generic',
         message: 'Invalid credentials',
         status: 401,
       });

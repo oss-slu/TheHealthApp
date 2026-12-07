@@ -9,7 +9,7 @@ const resolveMessage = (key, fallback) => {
 };
 
 export const showErrorToast = (key, fallback) => {
-  toast.error(resolveMessage(key, fallback ?? i18n.t('errors.generic', 'Something went wrong.')));
+  toast.error(resolveMessage(key, fallback ?? i18n.t('errors:generic', 'Something went wrong.')));
 };
 
 export const showSuccessToast = (key, fallback) => {

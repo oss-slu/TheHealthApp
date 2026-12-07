@@ -128,7 +128,7 @@ describe('ForgotPassword', () => {
     it('shows error message on failure', async () => {
       const user = userEvent.setup();
       authService.forgotPassword.mockRejectedValueOnce({
-        messageKey: 'errors.generic',
+        messageKey: 'errors:generic',
         message: 'User not found',
         status: 404,
       });
@@ -147,7 +147,7 @@ describe('ForgotPassword', () => {
     it('clears error when user types in input', async () => {
       const user = userEvent.setup();
       authService.forgotPassword.mockRejectedValueOnce({
-        messageKey: 'errors.generic',
+        messageKey: 'errors:generic',
         status: 404,
       });
       renderForgotPassword();

@@ -114,11 +114,16 @@ ML Service (Planned)
 
 ### Prerequisites
 
-- **Node.js** 18+ and npm
+- **Node.js** 20.19+ or 22.12+, with npm (required by Vite 7)
 - **Python** 3.11+
 - **Docker** (for MongoDB) or MongoDB 7+ installed locally
+- **Git**
 
 ### Quick Start (One-Time Setup)
+
+Run the block for your shell from the folder where you want the project.
+
+**macOS / Linux (Bash or Zsh):**
 
 ```bash
 # 1. Clone the repository
@@ -128,31 +133,75 @@ cd TheHealthApp
 # 2. Start MongoDB (Docker - recommended)
 docker run --name tha-mongo -p 27017:27017 -d mongo:7
 
-# 3. Setup Backend
+# 3. Set up the backend (.env.example is pre-configured for local development)
 cd backend
-cp .env.example .env       # .env is pre-configured for local dev
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+cp .env.example .env
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
+cd ..
 
-# 4. Setup Frontend (in a new terminal)
+# 4. Set up the frontend
 cd frontend
-cp .env.example .env       # .env is pre-configured for local dev
+cp .env.example .env
 npm install
+cd ..
 ```
+
+**Windows (PowerShell):**
+
+```powershell
+# 1. Clone the repository
+git clone https://github.com/oss-slu/TheHealthApp.git
+cd TheHealthApp
+
+# 2. Start MongoDB (Docker - recommended)
+docker run --name tha-mongo -p 27017:27017 -d mongo:7
+
+# 3. Set up the backend (.env.example is pre-configured for local development)
+cd backend
+Copy-Item .env.example .env
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+cd ..
+
+# 4. Set up the frontend
+cd frontend
+Copy-Item .env.example .env
+npm install
+cd ..
+```
+
+If `Activate.ps1` is blocked, see [Setup failures](#setup-failures-environment-and-dependencies).
 
 ### Running the Application
 
-**Terminal 1 - Backend (from `backend/` directory):**
+Use two terminals, both starting from the repository root.
+
+**Terminal 1 - Backend**
+
+macOS / Linux:
 
 ```bash
+cd backend
 source .venv/bin/activate
 PYTHONPATH=$(pwd) uvicorn src.main:app --reload --port 8000
 ```
 
-**Terminal 2 - Frontend (from `frontend/` directory):**
+Windows (PowerShell):
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONPATH = (Get-Location).Path
+uvicorn src.main:app --reload --port 8000
+```
+
+**Terminal 2 - Frontend** (same on every shell):
 
 ```bash
+cd frontend
 npm run dev
 ```
 
@@ -190,35 +239,74 @@ npm run dev
 
 For running MongoDB with authentication:
 
+macOS / Linux:
+
 ```bash
 # Set MongoDB password and start services
 MONGO_INITDB_ROOT_PASSWORD=your-secret-password docker-compose up -d db
-
-# Update backend/.env to use authenticated connection:
-# MONGO_URL=mongodb://userh:your-secret-password@localhost:27017
 ```
+
+Windows (PowerShell):
+
+```powershell
+# Set MongoDB password and start services
+$env:MONGO_INITDB_ROOT_PASSWORD = "your-secret-password"
+docker-compose up -d db
+```
+
+Then update `backend/.env` to use the authenticated connection:
+
+```
+MONGO_URL=mongodb://userh:your-secret-password@localhost:27017
+```
+
+### Smoke Validation Flow
+
+After setup, with both servers running, check these four areas in order at [http://localhost:5173](http://localhost:5173):
+
+1. **Authentication**
+   - Go to `/auth/signup` and create an account. You should be signed in and taken to the consent page.
+   - Log out from the header, then sign in again at `/auth/login`.
+2. **Consent and onboarding**
+   - On a new account, the consent page appears before any health page. Accept it.
+   - You are taken to the health questionnaire. Complete and submit it; you should land on the dashboard.
+3. **Navigation**
+   - Use the header links to open Dashboard, Health Summary, Health timeline, Risk Assessment and Settings.
+   - Narrow the window below the tablet width and repeat with the menu button.
+   - Switch the language from the header menu and confirm the page text changes.
+4. **Health flow**
+   - On the dashboard, confirm the health snapshot, health tools and recent activity sections load without error messages.
+   - Open **Framingham Risk Assessment**, submit it, and confirm a result is shown.
+   - Open **Health timeline** and confirm the questionnaire appears in your activity.
 
 ### Troubleshooting
 
-| Issue | Solution |
-|-------|----------|
-| MongoDB connection refused | Ensure Docker container is running: `docker ps` |
-| CORS errors in browser | Verify `ALLOWED_ORIGINS` in backend `.env` matches frontend URL |
-| Module not found (Python) | Ensure `PYTHONPATH=$(pwd)` is set when running uvicorn |
-| Frontend can't reach backend | Check `VITE_API_BASE_URL` in frontend `.env` |
+#### Setup failures (environment and dependencies)
 
----
+These happen before the app starts: installing, activating or launching.
 
-## Quick Functional Validation
+| Symptom | Probable cause | Resolution |
+|---------|----------------|------------|
+| `Activate.ps1 cannot be loaded because running scripts is disabled` | PowerShell execution policy | Run `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`, then activate the virtual environment again |
+| `npm: command not found` / `npm is not recognized` | Node.js not installed or not on `PATH` | Install Node.js 20.19+ (or 22.12+) and open a new terminal |
+| `Vite requires Node.js version 20.19+ or 22.12+` | Node.js is too old | Upgrade Node.js, then delete `frontend/node_modules` and run `npm install` again |
+| `python3: command not found` (macOS/Linux) / `python is not recognized` (Windows) | Python not installed or not on `PATH` | Install Python 3.11+ and open a new terminal; on Windows, tick "Add python.exe to PATH" in the installer |
+| `ModuleNotFoundError: No module named 'src'` | `PYTHONPATH` not set | Start uvicorn from `backend/` with `PYTHONPATH` set as shown in [Running the Application](#running-the-application) |
+| `ModuleNotFoundError` for a package such as `fastapi` | Virtual environment not active, or dependencies not installed | Activate `.venv` and run `pip install -r requirements.txt` |
+| Port `8000` or `5173` already in use | Another process is using the port | Stop the other process, or use another port. If you move the backend, update `VITE_API_BASE_URL` in `frontend/.env` and restart `npm run dev` |
 
-| Action | Expected Result |
-|---------|------------------|
-| Signup/Login | JWT tokens generated |
-| Token Refresh | Access token refreshed |
-| Language Switch | UI updates dynamically |
-| Questionnaire | Input accepted |
-| Result Display | Risk output generated |
-| Logout | Tokens cleared |
+#### Application failures (runtime and connectivity)
+
+These happen once both servers have started.
+
+| Symptom | Probable cause | Resolution |
+|---------|----------------|------------|
+| Backend fails at startup with `ServerSelectionTimeoutError` or `Connection refused` on port 27017 | MongoDB is not running | Check Docker is running and `docker ps` lists `tha-mongo`; start it with `docker start tha-mongo` |
+| `Network Error` or a CORS error in the browser console | Frontend origin not allowed by the backend | Make sure `ALLOWED_ORIGINS` in `backend/.env` includes the frontend origin (for example `http://localhost:5173`), then restart the backend |
+| Frontend cannot reach the backend | Wrong API URL | Check `VITE_API_BASE_URL` in `frontend/.env` matches the backend (default `http://localhost:8000/api/v1`) and restart `npm run dev` |
+| Signed out unexpectedly, or `401 Unauthorized` on every request | Session expired, or JWT secrets changed since you signed in | Sign in again. If it keeps happening, check `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` in `backend/.env` have not changed between restarts |
+| Health pages always redirect to the consent page | Consent not recorded for the current policy version | Accept the consent page again |
+| `500 Internal Server Error` from an API request | Server-side error | Read the traceback in the backend terminal; you can retry the request from Swagger UI at `http://localhost:8000/docs` |
 
 ---
 

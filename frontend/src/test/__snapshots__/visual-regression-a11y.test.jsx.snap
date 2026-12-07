@@ -1,0 +1,677 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Issue #160: Responsive, Accessibility, RTL, and Visual Regression Verifications > 5. Visual Regression DOM Snapshots > matches visual DOM snapshot for mobile and desktop views 1`] = `
+<DocumentFragment>
+  <div
+    class="health-app-shell min-h-screen flex flex-col"
+    data-testid="app-shell"
+  >
+    <a
+      class="health-skip-link sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-md)] focus:bg-[var(--surface-elevated)] focus:px-4 focus:py-2 focus:shadow-lg"
+      href="#main-content"
+    >
+      Skip to content
+    </a>
+    <header
+      class="health-header sticky top-0 z-30 border-b backdrop-blur-md"
+    >
+      <div
+        class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
+      >
+        <div
+          class="flex h-16 items-center justify-between gap-3"
+        >
+          <a
+            class="flex min-w-0 items-center gap-2.5"
+            data-discover="true"
+            href="/"
+          >
+            <span
+              aria-hidden="true"
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-brand-600)] text-white"
+            >
+              <svg
+                class="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
+            <span
+              class="font-display truncate text-xl font-bold tracking-tight text-[var(--color-brand-800)] sm:text-2xl"
+            >
+              Health Support
+            </span>
+          </a>
+          <nav
+            aria-label="Primary"
+            class="hidden items-center gap-2 md:flex"
+          >
+            <a
+              class="rounded-[var(--radius-md)] px-3 py-2 text-sm font-semibold transition-colors text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
+              data-discover="true"
+              href="/auth/login"
+            >
+              Login
+            </a>
+            <a
+              class="rounded-[var(--radius-md)] px-3 py-2 text-sm font-semibold transition-colors text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
+              data-discover="true"
+              href="/auth/signup"
+            >
+              Sign Up
+            </a>
+            <div
+              class="relative"
+            >
+              <button
+                aria-expanded="false"
+                aria-label="Background theme"
+                class="rounded-[var(--radius-md)] border border-[var(--surface-border)] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-muted)]"
+                type="button"
+              >
+                Calm
+              </button>
+            </div>
+            <div
+              class="relative"
+            >
+              <button
+                aria-expanded="false"
+                aria-label="Language"
+                class="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--surface-border)] text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-muted)]"
+                type="button"
+              >
+                EN
+              </button>
+            </div>
+          </nav>
+          <button
+            aria-controls="«r6»"
+            aria-expanded="false"
+            aria-label="Open menu"
+            class="inline-flex items-center justify-center rounded-[var(--radius-md)] border border-[var(--surface-border)] p-2 text-[var(--text-primary)] md:hidden"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M4 6h16M4 12h16M4 18h16"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main
+      class="mx-auto w-full max-w-7xl flex-1 py-6 sm:px-6 lg:px-8"
+      id="main-content"
+    >
+      <div
+        class="px-4 py-6 sm:px-0"
+      >
+        <div
+          class="mb-6"
+        >
+          <h1
+            class="font-display text-3xl font-bold tracking-tight text-[var(--text-primary)]"
+          >
+            Dashboard
+          </h1>
+        </div>
+        <div
+          class="space-y-10"
+          data-testid="dashboard-root"
+        >
+          <section
+            aria-labelledby="dashboard-primary-heading"
+            data-testid="dashboard-primary"
+          >
+            <a
+              class="group relative block overflow-hidden rounded-[var(--radius-lg)] bg-[var(--color-brand-700)] px-6 py-8 text-[var(--text-inverse)] shadow-[var(--shadow-surface)] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+              data-discover="true"
+              href="/questionnaire"
+            >
+              <p
+                class="text-xs font-bold uppercase tracking-[0.14em] text-teal-100/90"
+              >
+                Start here
+              </p>
+              <h2
+                class="mt-2 font-display text-2xl font-bold sm:text-3xl"
+                id="dashboard-primary-heading"
+              >
+                Health Questionnaire
+              </h2>
+              <p
+                class="mt-3 max-w-2xl text-sm text-teal-50/90 sm:text-base"
+              >
+                Complete your profile
+              </p>
+              <span
+                class="mt-6 inline-flex items-center gap-2 text-sm font-bold"
+              >
+                Complete Now
+                <span
+                  aria-hidden="true"
+                  class="transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
+                >
+                  →
+                </span>
+              </span>
+            </a>
+          </section>
+          <section
+            aria-labelledby="daily-check-in-heading"
+            class="surface-elevated p-5 sm:p-6"
+            data-testid="daily-check-in"
+          >
+            <div
+              class="mb-4"
+            >
+              <h2
+                class="font-display text-xl font-semibold"
+                id="daily-check-in-heading"
+              >
+                Daily check-in
+              </h2>
+              <p
+                class="mt-1 text-sm text-[var(--text-secondary)]"
+              >
+                Take a moment to check in with yourself.
+              </p>
+            </div>
+            <form
+              class="space-y-4"
+            >
+              <fieldset>
+                <legend
+                  class="mb-3 font-medium text-[var(--text-primary)]"
+                >
+                  How are you feeling today?
+                </legend>
+                <div
+                  class="grid grid-cols-1 gap-3 sm:grid-cols-3"
+                >
+                  <label
+                    class="flex cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border p-4 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)] border-[var(--surface-border)]"
+                  >
+                    <input
+                      class="h-4 w-4 accent-[var(--color-brand-600)]"
+                      name="daily-check-in-feeling"
+                      type="radio"
+                      value="good"
+                    />
+                    <span
+                      class="text-sm font-medium text-[var(--text-primary)]"
+                    >
+                      Good
+                    </span>
+                  </label>
+                  <label
+                    class="flex cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border p-4 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)] border-[var(--surface-border)]"
+                  >
+                    <input
+                      class="h-4 w-4 accent-[var(--color-brand-600)]"
+                      name="daily-check-in-feeling"
+                      type="radio"
+                      value="okay"
+                    />
+                    <span
+                      class="text-sm font-medium text-[var(--text-primary)]"
+                    >
+                      Okay
+                    </span>
+                  </label>
+                  <label
+                    class="flex cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border p-4 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)] border-[var(--surface-border)]"
+                  >
+                    <input
+                      class="h-4 w-4 accent-[var(--color-brand-600)]"
+                      name="daily-check-in-feeling"
+                      type="radio"
+                      value="not_well"
+                    />
+                    <span
+                      class="text-sm font-medium text-[var(--text-primary)]"
+                    >
+                      Not well
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+              <button
+                class="rounded-[var(--radius-md)] bg-[var(--color-brand-600)] px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                disabled=""
+                type="submit"
+              >
+                Save check-in
+              </button>
+            </form>
+          </section>
+          <section
+            aria-labelledby="dashboard-status-heading"
+          >
+            <div
+              class="mb-4 flex items-end justify-between gap-3"
+            >
+              <h2
+                class="font-display text-xl font-semibold"
+                id="dashboard-status-heading"
+              >
+                Your health snapshot
+              </h2>
+            </div>
+            <div
+              class="grid grid-cols-1 gap-4 sm:grid-cols-2"
+            >
+              <div
+                class="surface-elevated p-4 "
+                data-status="warn"
+                data-testid="metric"
+              >
+                <p
+                  class="text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]"
+                >
+                  Health profile
+                </p>
+                <p
+                  class="mt-2 font-display text-2xl font-semibold text-[var(--text-primary)]"
+                >
+                  Incomplete
+                </p>
+                <p
+                  class="mt-3 inline-flex rounded-full px-2.5 py-1 text-xs font-medium status-warn"
+                >
+                  Complete your profile to unlock personalized status.
+                </p>
+              </div>
+              <div
+                class="surface-elevated p-4 "
+                data-status="info"
+                data-testid="metric"
+              >
+                <p
+                  class="text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]"
+                >
+                  Suggested next step
+                </p>
+                <p
+                  class="mt-2 font-display text-2xl font-semibold text-[var(--text-primary)]"
+                >
+                  Questionnaire
+                </p>
+                <p
+                  class="mt-3 inline-flex rounded-full px-2.5 py-1 text-xs font-medium status-info"
+                >
+                  Guided from your current progress
+                </p>
+              </div>
+            </div>
+          </section>
+          <section
+            aria-labelledby="dashboard-tools-heading"
+          >
+            <div
+              class="mb-4"
+            >
+              <h2
+                class="font-display text-xl font-semibold"
+                id="dashboard-tools-heading"
+              >
+                Health tools
+              </h2>
+              <p
+                class="mt-1 text-sm text-[var(--text-secondary)]"
+              >
+                Assess risk, manage prescriptions, and get support.
+              </p>
+            </div>
+            <ul
+              class="grid grid-cols-1 gap-4 md:grid-cols-2"
+              data-testid="dashboard-tools"
+            >
+              <li>
+                <a
+                  class="surface-elevated flex h-full flex-col p-5 transition-colors hover:border-[var(--color-brand-500)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                  data-discover="true"
+                  href="/health-summary"
+                >
+                  <h3
+                    class="font-display text-lg font-semibold text-[var(--text-primary)]"
+                  >
+                    My health summary
+                  </h3>
+                  <p
+                    class="mt-2 flex-1 text-sm text-[var(--text-secondary)]"
+                  >
+                    Review and export your health information.
+                  </p>
+                  <span
+                    class="mt-4 text-sm font-semibold text-[var(--color-brand-700)]"
+                  >
+                    View Details →
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a
+                  class="surface-elevated flex h-full flex-col p-5 transition-colors hover:border-[var(--color-brand-500)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                  data-discover="true"
+                  href="/health-timeline"
+                >
+                  <h3
+                    class="font-display text-lg font-semibold text-[var(--text-primary)]"
+                  >
+                    Health timeline
+                  </h3>
+                  <p
+                    class="mt-2 flex-1 text-sm text-[var(--text-secondary)]"
+                  >
+                    View your health activity in chronological order.
+                  </p>
+                  <span
+                    class="mt-4 text-sm font-semibold text-[var(--color-brand-700)]"
+                  >
+                    View Details →
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a
+                  class="surface-elevated flex h-full flex-col p-5 transition-colors hover:border-[var(--color-brand-500)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                  data-discover="true"
+                  href="/modules/framingham-risk"
+                >
+                  <h3
+                    class="font-display text-lg font-semibold text-[var(--text-primary)]"
+                  >
+                    Framingham Risk Assessment
+                  </h3>
+                  <p
+                    class="mt-2 flex-1 text-sm text-[var(--text-secondary)]"
+                  >
+                    10-year cardiovascular risk from the backend model.
+                  </p>
+                  <span
+                    class="mt-4 text-sm font-semibold text-[var(--color-brand-700)]"
+                  >
+                    View Details →
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a
+                  class="surface-elevated flex h-full flex-col p-5 transition-colors hover:border-[var(--color-brand-500)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                  data-discover="true"
+                  href="/modules/heart-risk"
+                >
+                  <h3
+                    class="font-display text-lg font-semibold text-[var(--text-primary)]"
+                  >
+                    Heart Risk Assessment
+                  </h3>
+                  <p
+                    class="mt-2 flex-1 text-sm text-[var(--text-secondary)]"
+                  >
+                    Evaluate your cardiovascular health risk
+                  </p>
+                  <span
+                    class="mt-4 text-sm font-semibold text-[var(--color-brand-700)]"
+                  >
+                    View Details →
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a
+                  class="surface-elevated flex h-full flex-col p-5 transition-colors hover:border-[var(--color-brand-500)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                  data-discover="true"
+                  href="/modules/prescription"
+                >
+                  <h3
+                    class="font-display text-lg font-semibold text-[var(--text-primary)]"
+                  >
+                    Prescription Manager
+                  </h3>
+                  <p
+                    class="mt-2 flex-1 text-sm text-[var(--text-secondary)]"
+                  >
+                    Manage your prescriptions
+                  </p>
+                  <span
+                    class="mt-4 text-sm font-semibold text-[var(--color-brand-700)]"
+                  >
+                    View Details →
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a
+                  class="surface-elevated flex h-full flex-col p-5 transition-colors hover:border-[var(--color-brand-500)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                  data-discover="true"
+                  href="/modules/tba"
+                >
+                  <h3
+                    class="font-display text-lg font-semibold text-[var(--text-primary)]"
+                  >
+                    Health Support
+                  </h3>
+                  <p
+                    class="mt-2 flex-1 text-sm text-[var(--text-secondary)]"
+                  >
+                    Get personalized health support
+                  </p>
+                  <span
+                    class="mt-4 text-sm font-semibold text-[var(--color-brand-700)]"
+                  >
+                    View Details →
+                  </span>
+                </a>
+              </li>
+            </ul>
+          </section>
+          <section
+            aria-labelledby="dashboard-measurements-heading"
+          >
+            <div
+              class="mb-4 flex items-center justify-between gap-3"
+            >
+              <h2
+                class="font-display text-xl font-semibold"
+                id="dashboard-measurements-heading"
+              >
+                Recent measurements
+              </h2>
+              <a
+                class="text-sm font-semibold text-[var(--color-brand-700)] underline underline-offset-2"
+                data-discover="true"
+                href="/settings/account"
+              >
+                Manage connected apps
+              </a>
+            </div>
+            <div
+              class="surface-muted px-5 py-8 text-center "
+              data-testid="empty-state"
+              role="status"
+            >
+              <h3
+                class="font-display text-lg font-semibold text-[var(--text-primary)]"
+              >
+                No measurements yet
+              </h3>
+              <p
+                class="mt-2 text-sm text-[var(--text-secondary)] max-w-md mx-auto"
+              >
+                Measurements from connected health apps will appear here.
+              </p>
+              <div
+                class="mt-4 flex justify-center"
+              >
+                <a
+                  class="rounded-[var(--radius-md)] bg-[var(--color-brand-600)] px-4 py-2 text-sm font-semibold text-white"
+                  data-discover="true"
+                  href="/settings/account"
+                >
+                  Connect a health app
+                </a>
+              </div>
+            </div>
+          </section>
+          <section
+            aria-labelledby="dashboard-medications-heading"
+          >
+            <div
+              class="mb-4 flex items-center justify-between gap-3"
+            >
+              <h2
+                class="font-display text-xl font-semibold"
+                id="dashboard-medications-heading"
+              >
+                Your medications
+              </h2>
+              <a
+                class="text-sm font-semibold text-[var(--color-brand-700)] underline underline-offset-2"
+                data-discover="true"
+                href="/modules/prescription"
+              >
+                Manage medications
+              </a>
+            </div>
+            <div
+              class="surface-muted px-5 py-8 text-center "
+              data-testid="empty-state"
+              role="status"
+            >
+              <h3
+                class="font-display text-lg font-semibold text-[var(--text-primary)]"
+              >
+                No active medications
+              </h3>
+              <p
+                class="mt-2 text-sm text-[var(--text-secondary)] max-w-md mx-auto"
+              >
+                Your active prescriptions will appear here.
+              </p>
+              <div
+                class="mt-4 flex justify-center"
+              >
+                <a
+                  class="rounded-[var(--radius-md)] bg-[var(--color-brand-600)] px-4 py-2 text-sm font-semibold text-white"
+                  data-discover="true"
+                  href="/modules/prescription"
+                >
+                  Manage medications
+                </a>
+              </div>
+            </div>
+          </section>
+          <section
+            aria-labelledby="dashboard-goals-heading"
+          >
+            <h2
+              class="mb-4 font-display text-xl font-semibold"
+              id="dashboard-goals-heading"
+            >
+              Health goals
+            </h2>
+            <div
+              class="surface-muted px-5 py-8 text-center "
+              data-testid="empty-state"
+              role="status"
+            >
+              <h3
+                class="font-display text-lg font-semibold text-[var(--text-primary)]"
+              >
+                Goal tracking isn't available yet
+              </h3>
+              <p
+                class="mt-2 text-sm text-[var(--text-secondary)] max-w-md mx-auto"
+              >
+                Health goal tracking will appear here when this feature becomes available.
+              </p>
+            </div>
+          </section>
+          <section
+            aria-labelledby="dashboard-activity-heading"
+          >
+            <div
+              class="mb-4 flex items-center justify-between gap-3"
+            >
+              <h2
+                class="font-display text-xl font-semibold"
+                id="dashboard-activity-heading"
+              >
+                Recent activity
+              </h2>
+              <a
+                class="text-sm font-semibold text-[var(--color-brand-700)] underline underline-offset-2"
+                data-discover="true"
+                href="/health-timeline"
+              >
+                View all activity
+              </a>
+            </div>
+            <div
+              class="surface-muted px-5 py-8 text-center "
+              data-testid="empty-state"
+              role="status"
+            >
+              <h3
+                class="font-display text-lg font-semibold text-[var(--text-primary)]"
+              >
+                No recent activity yet
+              </h3>
+              <p
+                class="mt-2 text-sm text-[var(--text-secondary)] max-w-md mx-auto"
+              >
+                Your health activity will appear here as you use health features.
+              </p>
+              <div
+                class="mt-4 flex justify-center"
+              >
+                <a
+                  class="rounded-[var(--radius-md)] bg-[var(--color-brand-600)] px-4 py-2 text-sm font-semibold text-white"
+                  data-discover="true"
+                  href="/questionnaire"
+                >
+                  Complete Now
+                </a>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer
+      class="health-footer mt-auto border-t"
+    >
+      <div
+        class="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8"
+      >
+        <p
+          class="text-center text-[var(--text-secondary)] text-sm"
+        >
+          © 2026 Health Support. All rights reserved.
+        </p>
+      </div>
+    </footer>
+  </div>
+</DocumentFragment>
+`;

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  act,
   createAuthenticatedContext,
   renderWithProviders,
   screen,
@@ -65,7 +66,9 @@ describe('HealthTimeline', () => {
       await screen.findByText('Health risk assessment')
     ).toBeInTheDocument();
 
-    expect(screen.getByText('Assessment')).toBeInTheDocument();
+    expect(
+      screen.getByText('Assessment', { selector: 'p' })
+    ).toBeInTheDocument();
 
     expect(
       screen.getByRole('link', { name: 'View related information' })
@@ -75,6 +78,78 @@ describe('HealthTimeline', () => {
       limit: 20,
       offset: 0,
     });
+  });
+
+  it('does not link events that have no page showing their details', async () => {
+    healthTimelineService.getTimeline.mockResolvedValueOnce(
+      createResponse({
+        events: [
+          createEvent({
+            id: 'measurement-1',
+            category: 'measurement',
+            source: 'manual_measurement',
+          }),
+        ],
+      })
+    );
+
+    renderTimeline();
+
+    expect(
+      await screen.findByText('Health measurement recorded')
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'View related information' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('ignores a slower response for a filter the user has already left', async () => {
+    let resolveAssessment;
+    healthTimelineService.getTimeline
+      .mockResolvedValueOnce(createResponse())
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveAssessment = resolve;
+          })
+      )
+      .mockResolvedValueOnce(
+        createResponse({
+          events: [
+            createEvent({
+              id: 'medication-1',
+              category: 'medication',
+              source: 'prescription',
+            }),
+          ],
+        })
+      );
+
+    renderTimeline();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Assessment' })
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Medication' }));
+
+    expect(
+      await screen.findByText('Prescription added or updated')
+    ).toBeInTheDocument();
+
+    await act(async () => {
+      resolveAssessment(createResponse({ events: [createEvent()] }));
+    });
+
+    expect(
+      screen.getByText('Prescription added or updated')
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Health risk assessment')
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Medication' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
   });
 
   it('renders inside the page shell with a single main landmark and heading', async () => {
@@ -126,9 +201,7 @@ describe('HealthTimeline', () => {
       await screen.findByText('Health risk assessment')
     ).toBeInTheDocument();
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Load more' })
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
 
     expect(
       await screen.findByText('Prescription added or updated')
@@ -150,10 +223,27 @@ describe('HealthTimeline', () => {
       screen.getByText(/Your health activity will appear here/)
     ).toBeInTheDocument();
 
-    expect(screen.getByTestId('empty-state')).toHaveAttribute(
-      'role',
-      'status'
+    expect(screen.getByTestId('empty-state')).toHaveAttribute('role', 'status');
+  });
+
+  it('displays a filtered empty state when a category has no events', async () => {
+    healthTimelineService.getTimeline
+      .mockResolvedValueOnce(createResponse())
+      .mockResolvedValueOnce(createResponse());
+
+    renderTimeline();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Measurement' })
     );
+
+    expect(await screen.findByText('No matching activity')).toBeInTheDocument();
+
+    expect(
+      screen.getByText(
+        'No activity has been recorded in the Measurement category yet.'
+      )
+    ).toBeInTheDocument();
   });
 
   it('displays an error and retries loading the timeline', async () => {
@@ -169,9 +259,7 @@ describe('HealthTimeline', () => {
       )
     ).toBeInTheDocument();
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Try again' })
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(
       await screen.findByText('No health activity yet')
@@ -210,9 +298,7 @@ describe('HealthTimeline', () => {
       await screen.findByText('Health risk assessment')
     ).toBeInTheDocument();
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Load more' })
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
 
     expect(
       await screen.findByText('Prescription added or updated')
@@ -228,6 +314,57 @@ describe('HealthTimeline', () => {
     expect(
       screen.queryByRole('button', { name: 'Load more' })
     ).not.toBeInTheDocument();
+  });
+
+  it('keeps the selected category when loading more events', async () => {
+    healthTimelineService.getTimeline
+      .mockResolvedValueOnce(createResponse())
+      .mockResolvedValueOnce(
+        createResponse({
+          events: [
+            createEvent({
+              id: 'measurement-1',
+              category: 'measurement',
+              source: 'manual_measurement',
+            }),
+          ],
+          total: 2,
+          has_more: true,
+        })
+      )
+      .mockResolvedValueOnce(
+        createResponse({
+          events: [
+            createEvent({
+              id: 'measurement-2',
+              category: 'measurement',
+              source: 'manual_measurement',
+            }),
+          ],
+          total: 2,
+          offset: 1,
+        })
+      );
+
+    renderTimeline();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Measurement' })
+    );
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Load more' })
+    );
+
+    expect(
+      await screen.findAllByText('Health measurement recorded')
+    ).toHaveLength(2);
+
+    expect(healthTimelineService.getTimeline).toHaveBeenNthCalledWith(3, {
+      limit: 20,
+      offset: 1,
+      category: 'measurement',
+    });
   });
 
   it('keeps existing events and allows retry when loading more fails', async () => {
@@ -261,9 +398,7 @@ describe('HealthTimeline', () => {
       await screen.findByText('Health risk assessment')
     ).toBeInTheDocument();
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Load more' })
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
 
     expect(
       await screen.findByText(
@@ -273,14 +408,50 @@ describe('HealthTimeline', () => {
 
     expect(screen.getByText('Health risk assessment')).toBeInTheDocument();
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Try again' })
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(
       await screen.findByText('Prescription added or updated')
     ).toBeInTheDocument();
 
     expect(healthTimelineService.getTimeline).toHaveBeenCalledTimes(3);
+  });
+
+  it('filters timeline events by category', async () => {
+    healthTimelineService.getTimeline
+      .mockResolvedValueOnce(createResponse({ events: [createEvent()] }))
+      .mockResolvedValueOnce(
+        createResponse({
+          events: [
+            createEvent({
+              id: 'measurement-1',
+              category: 'measurement',
+              source: 'manual_measurement',
+            }),
+          ],
+        })
+      );
+
+    renderTimeline();
+
+    expect(
+      await screen.findByText('Health risk assessment')
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Measurement' }));
+
+    expect(
+      await screen.findByText('Health measurement recorded')
+    ).toBeInTheDocument();
+
+    expect(healthTimelineService.getTimeline).toHaveBeenNthCalledWith(2, {
+      limit: 20,
+      offset: 0,
+      category: 'measurement',
+    });
+
+    expect(
+      screen.queryByText('Health risk assessment')
+    ).not.toBeInTheDocument();
   });
 });

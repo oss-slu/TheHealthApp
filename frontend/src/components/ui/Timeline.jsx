@@ -4,7 +4,10 @@ import { Link } from 'react-router-dom';
 const Timeline = ({ items = [], emptyLabel, className = '' }) => {
   if (!items.length) {
     return (
-      <p className={`text-sm text-[var(--text-secondary)] ${className}`} data-testid="timeline-empty">
+      <p
+        className={`text-sm text-[var(--text-secondary)] ${className}`}
+        data-testid="timeline-empty"
+      >
         {emptyLabel}
       </p>
     );
@@ -45,7 +48,7 @@ const Timeline = ({ items = [], emptyLabel, className = '' }) => {
           {item.href && item.linkLabel && (
             <Link
               to={item.href}
-              className="mt-2 inline-block text-sm font-semibold text-[var(--text-link)] underline underline-offset-2"
+              className="mt-2 inline-block text-sm font-semibold text-[var(--color-brand-700)] underline underline-offset-2"
             >
               {item.linkLabel}
             </Link>

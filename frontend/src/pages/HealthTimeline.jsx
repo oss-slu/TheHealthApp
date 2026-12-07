@@ -1,10 +1,27 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import PageShell from '../components/PageShell';
-import { EmptyState, ErrorAlert, LoadingState, Timeline } from '../components/ui';
+import {
+  EmptyState,
+  ErrorAlert,
+  LoadingState,
+  Timeline,
+} from '../components/ui';
 import { healthTimelineService } from '../services/healthTimelineService';
 
 const PAGE_SIZE = 20;
+
+const ALL_CATEGORIES = 'all';
+
+const CATEGORY_FILTERS = [
+  ALL_CATEGORIES,
+  'assessment',
+  'measurement',
+  'medication',
+  'symptom',
+  'goal',
+  'note',
+];
 
 const EVENT_ICONS = {
   assessment: '📋',
@@ -35,6 +52,9 @@ const formatEventDate = (value, locale) => {
   }).format(date);
 };
 
+const categoryParams = (category) =>
+  category === ALL_CATEGORIES ? {} : { category };
+
 const HealthTimeline = () => {
   const { t, i18n } = useTranslation('timeline');
 
@@ -44,25 +64,43 @@ const HealthTimeline = () => {
   const [error, setError] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
   const [hasMore, setHasMore] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState(ALL_CATEGORIES);
+
+  // Incremented whenever a new first page is requested, so responses that
+  // arrive after the user has switched filters are ignored.
+  const requestIdRef = useRef(0);
 
   const loadTimeline = useCallback(async () => {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+
     setLoading(true);
     setError(false);
+    setEvents([]);
+    setHasMore(false);
+    setLoadingMore(false);
+    setLoadMoreError(false);
 
     try {
       const response = await healthTimelineService.getTimeline({
         limit: PAGE_SIZE,
         offset: 0,
+        ...categoryParams(selectedCategory),
       });
+
+      if (requestIdRef.current !== requestId) return;
 
       setEvents(response.events || []);
       setHasMore(Boolean(response.has_more));
     } catch {
+      if (requestIdRef.current !== requestId) return;
       setError(true);
     } finally {
-      setLoading(false);
+      if (requestIdRef.current === requestId) {
+        setLoading(false);
+      }
     }
-  }, []);
+  }, [selectedCategory]);
 
   useEffect(() => {
     loadTimeline();
@@ -71,6 +109,8 @@ const HealthTimeline = () => {
   const loadMore = async () => {
     if (loadingMore || !hasMore) return;
 
+    const requestId = requestIdRef.current;
+
     setLoadingMore(true);
     setLoadMoreError(false);
 
@@ -78,7 +118,10 @@ const HealthTimeline = () => {
       const response = await healthTimelineService.getTimeline({
         limit: PAGE_SIZE,
         offset: events.length,
+        ...categoryParams(selectedCategory),
       });
+
+      if (requestIdRef.current !== requestId) return;
 
       // Offset paging can repeat an event if new activity is recorded
       // between requests, so skip any event that is already displayed.
@@ -91,9 +134,12 @@ const HealthTimeline = () => {
       });
       setHasMore(Boolean(response.has_more));
     } catch {
+      if (requestIdRef.current !== requestId) return;
       setLoadMoreError(true);
     } finally {
-      setLoadingMore(false);
+      if (requestIdRef.current === requestId) {
+        setLoadingMore(false);
+      }
     }
   };
 
@@ -120,10 +166,40 @@ const HealthTimeline = () => {
     };
   });
 
+  const isFiltered = selectedCategory !== ALL_CATEGORIES;
+
   return (
     <PageShell title={t('title')}>
       <div className="mx-auto w-full max-w-5xl space-y-6">
         <p className="text-sm text-[var(--text-secondary)]">{t('intro')}</p>
+
+        <div
+          role="group"
+          aria-label={t('filterLabel')}
+          className="flex flex-wrap gap-2"
+        >
+          {CATEGORY_FILTERS.map((category) => {
+            const selected = selectedCategory === category;
+
+            return (
+              <button
+                key={category}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setSelectedCategory(category)}
+                className={`rounded-[var(--radius-md)] border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+                  selected
+                    ? 'border-[var(--color-brand-500)] bg-[var(--surface-muted)] text-[var(--text-primary)]'
+                    : 'border-[var(--surface-border)] text-[var(--text-secondary)] hover:bg-[var(--surface-muted)]'
+                }`}
+              >
+                {category === ALL_CATEGORIES
+                  ? t('allCategories')
+                  : t(`categories.${category}`)}
+              </button>
+            );
+          })}
+        </div>
 
         {loading && <LoadingState label={t('loading')} />}
 
@@ -139,8 +215,14 @@ const HealthTimeline = () => {
 
         {!loading && !error && events.length === 0 && (
           <EmptyState
-            title={t('emptyTitle')}
-            description={t('emptyDescription')}
+            title={isFiltered ? t('filteredEmptyTitle') : t('emptyTitle')}
+            description={
+              isFiltered
+                ? t('filteredEmptyDescription', {
+                    category: t(`categories.${selectedCategory}`),
+                  })
+                : t('emptyDescription')
+            }
           />
         )}
 
@@ -149,10 +231,7 @@ const HealthTimeline = () => {
             <Timeline items={timelineItems} />
 
             {loadMoreError && (
-              <ErrorAlert
-                onRetry={loadMore}
-                retryLabel={t('retry')}
-              >
+              <ErrorAlert onRetry={loadMore} retryLabel={t('retry')}>
                 {t('loadMoreError')}
               </ErrorAlert>
             )}

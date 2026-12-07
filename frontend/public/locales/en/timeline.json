@@ -1,4 +1,3 @@
-
 {
   "navLabel": "Health timeline",
   "dashboardDescription": "View your health activity in chronological order.",
@@ -14,7 +13,6 @@
   "loadingMore": "Loading more events...",
   "loadMoreError": "More events could not be loaded. Please try again.",
   "eventDate": "Date",
-  "eventType": "Event type",
   "viewRelated": "View related information",
   "categories": {
     "assessment": "Assessment",

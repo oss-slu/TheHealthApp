@@ -11,7 +11,7 @@ const TOOLS = [
     titleKey: 'summary:navLabel',
     descKey: 'summary:dashboardDescription',
   },
-    {
+  {
     path: '/health-timeline',
     titleKey: 'timeline:navLabel',
     descKey: 'timeline:dashboardDescription',

@@ -45,7 +45,7 @@ const HealthTimeline = () => {
   const [loadMoreError, setLoadMoreError] = useState(false);
   const [hasMore, setHasMore] = useState(false);
 
-    const loadTimeline = useCallback(async () => {
+  const loadTimeline = useCallback(async () => {
     setLoading(true);
     setError(false);
 
@@ -56,7 +56,7 @@ const HealthTimeline = () => {
       });
 
       setEvents(response.events || []);
-      setHasMore(response.has_more);
+      setHasMore(Boolean(response.has_more));
     } catch {
       setError(true);
     } finally {
@@ -68,7 +68,7 @@ const HealthTimeline = () => {
     loadTimeline();
   }, [loadTimeline]);
 
-    const loadMore = async () => {
+  const loadMore = async () => {
     if (loadingMore || !hasMore) return;
 
     setLoadingMore(true);
@@ -80,11 +80,16 @@ const HealthTimeline = () => {
         offset: events.length,
       });
 
-      setEvents((previousEvents) => [
-        ...previousEvents,
-        ...(response.events || []),
-      ]);
-      setHasMore(response.has_more);
+      // Offset paging can repeat an event if new activity is recorded
+      // between requests, so skip any event that is already displayed.
+      setEvents((previousEvents) => {
+        const seenIds = new Set(previousEvents.map((event) => event.id));
+        const newEvents = (response.events || []).filter(
+          (event) => !seenIds.has(event.id)
+        );
+        return [...previousEvents, ...newEvents];
+      });
+      setHasMore(Boolean(response.has_more));
     } catch {
       setLoadMoreError(true);
     } finally {
@@ -117,16 +122,10 @@ const HealthTimeline = () => {
 
   return (
     <PageShell title={t('title')}>
-      <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6">
-        <header>
-          <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">
-            {t('title')}
-          </h1>
-          <p className="mt-2 text-sm text-[var(--text-secondary)]">
-            {t('intro')}
-          </p>
-        </header>
-                {loading && <LoadingState label={t('loading')} />}
+      <div className="mx-auto w-full max-w-5xl space-y-6">
+        <p className="text-sm text-[var(--text-secondary)]">{t('intro')}</p>
+
+        {loading && <LoadingState label={t('loading')} />}
 
         {error && (
           <ErrorAlert
@@ -172,7 +171,7 @@ const HealthTimeline = () => {
             )}
           </section>
         )}
-      </main>
+      </div>
     </PageShell>
   );
 };

@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createAuthenticatedContext,
@@ -76,6 +75,66 @@ describe('HealthTimeline', () => {
       limit: 20,
       offset: 0,
     });
+  });
+
+  it('renders inside the page shell with a single main landmark and heading', async () => {
+    healthTimelineService.getTimeline.mockResolvedValue(
+      createResponse({ events: [createEvent()] })
+    );
+
+    renderTimeline();
+
+    expect(
+      await screen.findByText('Health risk assessment')
+    ).toBeInTheDocument();
+
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'My health timeline' })
+    ).toBeInTheDocument();
+  });
+
+  it('skips events already shown when a later page repeats them', async () => {
+    healthTimelineService.getTimeline
+      .mockResolvedValueOnce(
+        createResponse({
+          events: [createEvent()],
+          total: 2,
+          has_more: true,
+        })
+      )
+      .mockResolvedValueOnce(
+        createResponse({
+          events: [
+            createEvent(),
+            createEvent({
+              id: 'event-2',
+              category: 'medication',
+              source: 'prescription',
+              date: '2026-11-17T14:00:00.000Z',
+            }),
+          ],
+          total: 3,
+          offset: 1,
+        })
+      );
+
+    renderTimeline();
+
+    expect(
+      await screen.findByText('Health risk assessment')
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Load more' })
+    );
+
+    expect(
+      await screen.findByText('Prescription added or updated')
+    ).toBeInTheDocument();
+
+    expect(screen.getAllByText('Health risk assessment')).toHaveLength(1);
   });
 
   it('displays an accessible empty state when there are no events', async () => {

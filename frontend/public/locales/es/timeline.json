@@ -1,4 +1,3 @@
-
 {
   "navLabel": "Cronología de salud",
   "dashboardDescription": "Consulta tu actividad de salud en orden cronológico.",
@@ -14,7 +13,6 @@
   "loadingMore": "Cargando más eventos...",
   "loadMoreError": "No se pudieron cargar más eventos. Inténtalo de nuevo.",
   "eventDate": "Fecha",
-  "eventType": "Tipo de evento",
   "viewRelated": "Ver información relacionada",
   "categories": {
     "assessment": "Evaluación",

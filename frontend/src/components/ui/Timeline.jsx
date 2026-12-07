@@ -19,8 +19,9 @@ const Timeline = ({ items = [], emptyLabel, className = '' }) => {
         <li key={item.id} className="relative">
           <span
             className="absolute -start-[1.4rem] top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-elevated)] text-base ring-2 ring-[var(--surface-border)]"
-            role="img"
-            aria-label={item.iconLabel || undefined}
+            {...(item.iconLabel
+              ? { role: 'img', 'aria-label': item.iconLabel }
+              : { 'aria-hidden': true })}
           >
             {item.icon || '•'}
           </span>

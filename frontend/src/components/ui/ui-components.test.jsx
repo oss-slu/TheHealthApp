@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
+import { MemoryRouter } from 'react-router-dom';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import {
@@ -87,6 +88,43 @@ describe('Reusable health UI components', () => {
     );
     expect(screen.getByTestId('timeline')).toBeInTheDocument();
     expect(screen.getByText('Assessment done')).toBeInTheDocument();
+  });
+
+  it('Timeline labels icons and renders related links when provided', () => {
+    renderUi(
+      <MemoryRouter>
+        <Timeline
+          items={[
+            {
+              id: '1',
+              title: 'Health risk assessment',
+              icon: '📋',
+              iconLabel: 'Assessment event',
+              href: '/modules/framingham-risk',
+              linkLabel: 'View related information',
+            },
+          ]}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('img', { name: 'Assessment event' })).toHaveTextContent('📋');
+    expect(screen.getByRole('link', { name: 'View related information' })).toHaveAttribute(
+      'href',
+      '/modules/framingham-risk'
+    );
+  });
+
+  it('Timeline hides unlabelled icons from assistive technology and omits incomplete links', () => {
+    renderUi(
+      <MemoryRouter>
+        <Timeline items={[{ id: '1', title: 'Note', href: '/somewhere' }]} />
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.getByText('•')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('ConfirmDialog is an accessible alertdialog when open', async () => {

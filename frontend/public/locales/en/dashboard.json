@@ -58,5 +58,6 @@
   "goalsHeading": "Health goals",
   "goalsUnavailable": "Goal tracking isn't available yet",
   "goalsUnavailableDesc": "Health goal tracking will appear here when this feature becomes available.",
-  "addMeasurement": "Add a measurement"
+  "manageConnectedApps": "Manage connected apps",
+  "connectHealthApp": "Connect a health app"
 }

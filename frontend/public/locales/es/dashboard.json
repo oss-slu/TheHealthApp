@@ -58,5 +58,6 @@
   "goalsHeading": "Objetivos de salud",
   "goalsUnavailable": "El seguimiento de objetivos aún no está disponible",
   "goalsUnavailableDesc": "El seguimiento de objetivos de salud aparecerá aquí cuando esta función esté disponible.",
-  "addMeasurement": "Añadir una medición"
+  "manageConnectedApps": "Administrar aplicaciones conectadas",
+  "connectHealthApp": "Conectar una aplicación de salud"
 }

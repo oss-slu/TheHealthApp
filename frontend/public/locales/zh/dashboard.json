@@ -58,5 +58,6 @@
   "goalsHeading": "健康目标",
   "goalsUnavailable": "目标跟踪功能尚未开放",
   "goalsUnavailableDesc": "此功能开放后，您的健康目标将显示在这里。",
-  "addMeasurement": "添加一项测量"
+  "manageConnectedApps": "管理已连接的应用",
+  "connectHealthApp": "连接健康应用"
 }

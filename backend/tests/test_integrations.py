@@ -1,5 +1,4 @@
 import os
-from urllib import response
 import uuid
 from datetime import datetime, timezone
 
@@ -329,6 +328,7 @@ async def import_measurements(connection, count):
 async def stored_count(connection):
     return await ImportedMeasurement.find(ImportedMeasurement.connection_id == connection.id).count()
 
+
 @pytest.mark.anyio
 async def test_list_own_measurements_returns_newest_first_and_excludes_other_users(
     client, test_user
@@ -391,6 +391,25 @@ async def test_list_own_measurements_returns_newest_first_and_excludes_other_use
 
 
 @pytest.mark.anyio
+async def test_list_own_measurements_applies_limit(client, test_user):
+    connection = await make_connection(test_user)
+    await import_measurements(connection, 5)
+
+    response = await client.get("/api/v1/users/me/measurements", params={"limit": 3})
+
+    assert response.status_code == 200
+    assert len(response.json()["data"]) == 3
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("limit", [0, 101])
+async def test_list_own_measurements_rejects_out_of_range_limit(client, limit):
+    response = await client.get("/api/v1/users/me/measurements", params={"limit": limit})
+
+    assert response.status_code == 422
+
+
+@pytest.mark.anyio
 async def test_list_own_measurements_returns_empty_list_when_none_exist(client):
     response = await client.get("/api/v1/users/me/measurements")
 
@@ -406,7 +425,6 @@ async def test_list_own_measurements_requires_current_health_consent(client_for)
         response = await test_client.get("/api/v1/users/me/measurements")
 
     assert response.status_code == 403
-    print(response.json())
     assert response.json()["success"] is False
     assert response.json()["error"]["message"] == (
         "Health features require completed consent for the current policy version"

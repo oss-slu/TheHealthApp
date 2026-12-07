@@ -58,5 +58,6 @@
   "goalsHeading": "स्वास्थ्य लक्ष्य",
   "goalsUnavailable": "लक्ष्य ट्रैकिंग अभी उपलब्ध नहीं है",
   "goalsUnavailableDesc": "यह सुविधा उपलब्ध होने पर आपके स्वास्थ्य लक्ष्य यहाँ दिखाई देंगे।",
-  "addMeasurement": "माप जोड़ें"
+  "manageConnectedApps": "जुड़े हुए ऐप्स प्रबंधित करें",
+  "connectHealthApp": "स्वास्थ्य ऐप कनेक्ट करें"
 }

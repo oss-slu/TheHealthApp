@@ -58,5 +58,6 @@
   "goalsHeading": "الأهداف الصحية",
   "goalsUnavailable": "ميزة تتبع الأهداف غير متاحة بعد",
   "goalsUnavailableDesc": "ستظهر أهدافك الصحية هنا عند توفر هذه الميزة.",
-  "addMeasurement": "إضافة قياس"
+  "manageConnectedApps": "إدارة التطبيقات المتصلة",
+  "connectHealthApp": "ربط تطبيق صحي"
 }

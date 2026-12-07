@@ -413,9 +413,9 @@ exports[`Issue #160: Responsive, Accessibility, RTL, and Visual Regression Verif
               <a
                 class="text-sm font-semibold text-[var(--color-brand-700)] underline underline-offset-2"
                 data-discover="true"
-                href="/health-timeline"
+                href="/settings/account"
               >
-                View Details
+                Manage connected apps
               </a>
             </div>
             <div
@@ -439,9 +439,9 @@ exports[`Issue #160: Responsive, Accessibility, RTL, and Visual Regression Verif
                 <a
                   class="rounded-[var(--radius-md)] bg-[var(--color-brand-600)] px-4 py-2 text-sm font-semibold text-white"
                   data-discover="true"
-                  href="/health-summary"
+                  href="/settings/account"
                 >
-                  Add a measurement
+                  Connect a health app
                 </a>
               </div>
             </div>
@@ -463,7 +463,7 @@ exports[`Issue #160: Responsive, Accessibility, RTL, and Visual Regression Verif
                 data-discover="true"
                 href="/modules/prescription"
               >
-                View Details
+                Manage medications
               </a>
             </div>
             <div

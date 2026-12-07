@@ -1,0 +1,28 @@
+{
+  "types": {
+    "steps": "الخطوات",
+    "exercise": "التمارين",
+    "water": "الماء",
+    "sleep": "النوم",
+    "medication": "الأدوية",
+    "custom": "مخصص"
+  },
+  "frequencies": {
+    "daily": "يومي",
+    "weekly": "أسبوعي",
+    "monthly": "شهري"
+  },
+  "statuses": {
+    "active": "نشط",
+    "paused": "متوقف مؤقتًا",
+    "completed": "مكتمل",
+    "archived": "مؤرشف"
+  },
+  "units": {
+    "steps": "خطوات",
+    "minutes": "دقائق",
+    "ml": "مل",
+    "hours": "ساعات",
+    "doses": "جرعات"
+  }
+}

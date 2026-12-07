@@ -128,6 +128,7 @@ from .models import (
     HealthEventReference,
     HealthEventSource,
     NextActionDismissalCreate,
+    GoalDocument,
 )
 from .integrations import PROVIDERS, get_provider, unsupported_types
 from .risk_calculator import calculate_health_risk
@@ -228,6 +229,7 @@ async def lifespan(app: FastAPI):
             MedicationReminder,
             DailyCheckIn,
             NextActionDismissal,
+            GoalDocument,
         ],
     )
     print("Database connection established.")

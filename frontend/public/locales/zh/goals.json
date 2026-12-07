@@ -1,0 +1,28 @@
+{
+  "types": {
+    "steps": "步数",
+    "exercise": "运动",
+    "water": "饮水",
+    "sleep": "睡眠",
+    "medication": "用药",
+    "custom": "自定义"
+  },
+  "frequencies": {
+    "daily": "每天",
+    "weekly": "每周",
+    "monthly": "每月"
+  },
+  "statuses": {
+    "active": "进行中",
+    "paused": "已暂停",
+    "completed": "已完成",
+    "archived": "已归档"
+  },
+  "units": {
+    "steps": "步",
+    "minutes": "分钟",
+    "ml": "毫升",
+    "hours": "小时",
+    "doses": "剂"
+  }
+}

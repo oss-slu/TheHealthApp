@@ -1,0 +1,28 @@
+{
+  "types": {
+    "steps": "Pasos",
+    "exercise": "Ejercicio",
+    "water": "Agua",
+    "sleep": "Sueño",
+    "medication": "Medicamentos",
+    "custom": "Personalizado"
+  },
+  "frequencies": {
+    "daily": "Diario",
+    "weekly": "Semanal",
+    "monthly": "Mensual"
+  },
+  "statuses": {
+    "active": "Activo",
+    "paused": "En pausa",
+    "completed": "Completado",
+    "archived": "Archivado"
+  },
+  "units": {
+    "steps": "pasos",
+    "minutes": "minutos",
+    "ml": "ml",
+    "hours": "horas",
+    "doses": "dosis"
+  }
+}

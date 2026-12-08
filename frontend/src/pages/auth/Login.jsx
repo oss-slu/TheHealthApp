@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, Link } from 'react-router-dom';
 import PageShell from '../../components/PageShell';
 import { useAuth } from '../../hooks/useAuth';
-import { showErrorToast } from '../../lib/toast';
+import { useAuthRequestError } from '../../hooks/useAuthRequestError';
 import { userHasValidHealthConsent } from '../../lib/consentConstants';
 import {
   normalizeUsername,
@@ -13,6 +13,7 @@ import {
 
 const Login = ({ onAuthSuccess = () => {} }) => {
   const { t } = useTranslation(['auth', 'common', 'errors']);
+  const translateError = useAuthRequestError();
   const navigate = useNavigate();
   const { login } = useAuth();
   const [form, setForm] = useState({ username: '', password: '' });
@@ -63,11 +64,7 @@ const Login = ({ onAuthSuccess = () => {} }) => {
         navigate('/consent', { replace: true, state: { from: '/dashboard' } });
       }
     } catch (err) {
-      const messageKey = err.messageKey || 'errors:generic';
-      setError(t(messageKey, err.message || t('errors:generic')));
-      if (err.status >= 500) {
-        showErrorToast(messageKey, err.message);
-      }
+      setError(err);
     } finally {
       setIsSubmitting(false);
     }
@@ -84,11 +81,11 @@ const Login = ({ onAuthSuccess = () => {} }) => {
             </Link>
           </div>
           {error && (
-            <div className="mb-4 rounded border border-red-300 bg-red-50 text-red-800 p-3">
-              {error}
+            <div role="alert" className="mb-4 rounded border border-red-300 bg-red-50 text-red-800 p-3">
+              {translateError(error)}
             </div>
           )}
-          <form className="space-y-6" onSubmit={onSubmit} noValidate>
+          <form className="space-y-6" onSubmit={onSubmit} aria-busy={isSubmitting} noValidate>
             <div>
               <label className="block text-sm font-medium mb-1" htmlFor="username">
                 {t('auth:username')}

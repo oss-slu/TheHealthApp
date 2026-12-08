@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import PageShell from '../../components/PageShell';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useAuthRequestError } from '../../hooks/useAuthRequestError';
 import { showSuccessToast } from '../../lib/toast.js';
 import { userHasValidHealthConsent } from '../../lib/consentConstants.js';
 import { authService } from '../../services/authService.js';
@@ -68,14 +69,7 @@ const Account = () => {
     );
   }, [user]);
 
-  const translateError = (error) => {
-    if (!error) return null;
-    if (error.messageKey) {
-      const translated = t(error.messageKey, { defaultValue: error.message });
-      return translated || error.message;
-    }
-    return error.message || t('errors:generic');
-  };
+  const translateError = useAuthRequestError();
 
   const onChange = (event) => {
     const { name, value } = event.target;
@@ -90,12 +84,7 @@ const Account = () => {
     // Match the signup rule (age 13 to 120) so users see the specific,
     // localized reason instead of a generic server validation error.
     if (!isValidDateOfBirth(form.date_of_birth)) {
-      setFormError(
-        t(
-          'auth:errors.dateOfBirthInvalid',
-          'Date of birth must correspond to an age between 13 and 120'
-        )
-      );
+      setFormError({ messageKey: 'auth:errors.dateOfBirthInvalid' });
       return;
     }
 
@@ -112,7 +101,7 @@ const Account = () => {
         t('common:profileUpdated', 'Profile updated.')
       );
     } catch (error) {
-      setFormError(translateError(error));
+      setFormError(error);
     } finally {
       setSubmitting(false);
     }
@@ -122,21 +111,15 @@ const Account = () => {
     const file = event.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setPhotoError(
-        t('errors:invalidImageType', 'Please select a valid image file.')
-      );
+      setPhotoError({ messageKey: 'errors:invalidImageType' });
       return;
     }
     if (file.type === 'application/pdf') {
-      setPhotoError(
-        t('errors:invalidImageType', 'Please select a valid image file.')
-      );
+      setPhotoError({ messageKey: 'errors:invalidImageType' });
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setPhotoError(
-        t('errors:imageTooLarge', 'Image must be smaller than 5MB.')
-      );
+      setPhotoError({ messageKey: 'errors:imageTooLarge' });
       return;
     }
 
@@ -150,7 +133,7 @@ const Account = () => {
         t('common:photoUpdated', 'Profile photo updated.')
       );
     } catch (error) {
-      setPhotoError(translateError(error));
+      setPhotoError(error);
     } finally {
       setUploadingPhoto(false);
       event.target.value = '';
@@ -193,7 +176,10 @@ const Account = () => {
   if (initializing) {
     return (
       <PageShell title="common:accountSettings">
-        <div className="flex min-h-[50vh] items-center justify-center text-gray-600">
+        <div
+          role="status"
+          className="flex min-h-[50vh] items-center justify-center text-gray-600"
+        >
           {t('common:loading', 'Loading...')}
         </div>
       </PageShell>
@@ -224,18 +210,24 @@ const Account = () => {
                   : t('common:changePhoto', 'Change photo')}
               </label>
               {photoError ? (
-                <p className="mt-1 text-xs text-red-600">{photoError}</p>
+                <p role="alert" className="mt-1 text-xs text-red-600">
+                  {translateError(photoError)}
+                </p>
               ) : null}
             </div>
           </div>
 
-          <form className="space-y-6" onSubmit={onSubmit}>
+          <form
+            className="space-y-6"
+            onSubmit={onSubmit}
+            aria-busy={submitting}
+          >
             {formError ? (
               <div
                 role="alert"
                 className="rounded border border-red-300 bg-red-50 text-red-800 p-3"
               >
-                {formError}
+                {translateError(formError)}
               </div>
             ) : null}
 

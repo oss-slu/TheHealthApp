@@ -59,6 +59,9 @@ export const AuthProvider = ({ children }) => {
   const login = useCallback(
     async (credentials) => {
       const response = await authService.login(credentials);
+      if (!response?.user?.username || !response.tokens?.access_token) {
+        throw new Error('Missing authentication response data');
+      }
       setSession(response);
       setConsentReady(false);
       try {
@@ -78,6 +81,9 @@ export const AuthProvider = ({ children }) => {
   const signup = useCallback(
     async (payload) => {
       const response = await authService.signup(payload);
+      if (!response?.user?.username || !response.tokens?.access_token) {
+        throw new Error('Missing authentication response data');
+      }
       setSession(response);
       setConsentReady(false);
       try {
@@ -106,6 +112,9 @@ export const AuthProvider = ({ children }) => {
 
   const updateProfile = useCallback(async (payload) => {
     const updatedUser = await authService.updateProfile(payload);
+    if (!updatedUser?.username) {
+      throw new Error('Missing profile response data');
+    }
     authStorage.setUser(updatedUser);
     setUser(updatedUser);
     return updatedUser;
@@ -113,6 +122,9 @@ export const AuthProvider = ({ children }) => {
 
   const uploadProfilePhoto = useCallback(async (file) => {
     const updatedUser = await authService.uploadProfilePhoto(file);
+    if (!updatedUser?.username) {
+      throw new Error('Missing profile response data');
+    }
     authStorage.setUser(updatedUser);
     setUser(updatedUser);
     return updatedUser;

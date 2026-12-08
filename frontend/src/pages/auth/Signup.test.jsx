@@ -7,6 +7,7 @@ import {
   waitFor,
 } from '../../test/test-utils';
 import Signup from './Signup';
+import { mapApiError } from '../../utils/errorMapper';
 
 describe('Signup', () => {
   let mockSignup;
@@ -179,30 +180,29 @@ describe('Signup', () => {
       expect(screen.getByText(/please wait/i)).toBeInTheDocument();
     });
 
-  it('shows duplicate username conflict error message', async () => {
-    const user = userEvent.setup();
-    mockSignup.mockRejectedValueOnce({
-      code: 'DUPLICATE_USERNAME',
-      message: 'Username is already in use',
-    });
-    renderSignup();
+    it.each([
+      ['HTTP_ERROR', 'Username already exists'],
+      ['DUPLICATE_USERNAME', 'Username is already in use'],
+    ])('shows a recovery message for signup conflicts reported as %s', async (code, message) => {
+      const user = userEvent.setup();
+      mockSignup.mockRejectedValueOnce(mapApiError({
+        response: { status: 409, data: { error: { code, message } } },
+      }));
+      mockSignup.mockResolvedValueOnce({ username: 'john_doe_2' });
+      renderSignup();
 
-    await user.type(screen.getByLabelText(/username/i), 'existing_user');
-    await user.type(screen.getByPlaceholderText(/enter your full name/i), 'John Doe');
-    fireEvent.change(screen.getByLabelText(/date of birth/i), { target: { value: '2000-01-01' } });
-    const genderSelect = document.querySelector('select[name="gender"]');
-    await user.selectOptions(genderSelect, 'male');
-    await user.type(screen.getByPlaceholderText(/local phone number|phone number/i), '1234567890');
-    await user.type(screen.getByPlaceholderText(/^enter password$/i), 'Password123!');
-    await user.type(screen.getByPlaceholderText(/^confirm password$/i), 'Password123!');
-    const submitButton = screen.getByRole('button', { name: /sign up|signup/i });
-    expect(submitButton).toBeEnabled();
-    await user.click(submitButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/username is already in use/i)).toBeInTheDocument();
+      await fillValidForm(user);
+      const button = screen.getByRole('button', { name: /sign up/i });
+      await user.click(button);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Choose a different username.');
+      expect(button).toBeEnabled();
+      await user.type(screen.getByLabelText(/username/i), '_2');
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      await user.click(button);
+      expect(mockSignup).toHaveBeenLastCalledWith(expect.objectContaining({ username: 'john_doe_2' }));
+      expect(mockOnAuthSuccess).toHaveBeenCalled();
     });
-  });
 
     it('strips phone number of non-numeric characters', async () => {
       const user = userEvent.setup();

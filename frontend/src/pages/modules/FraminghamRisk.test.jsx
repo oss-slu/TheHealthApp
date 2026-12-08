@@ -132,7 +132,10 @@ describe('FraminghamRisk', () => {
     await fillValidForm(user);
     await user.click(screen.getByRole('button', { name: /Calculate risk/i }));
 
-    expect(await screen.findByText(/Invalid input/i)).toBeInTheDocument();
+    // The localized message is shown, not the raw server text.
+    expect(
+      await screen.findByText('Please review the highlighted fields.')
+    ).toBeInTheDocument();
     expect(showErrorToast).not.toHaveBeenCalled();
   });
 });

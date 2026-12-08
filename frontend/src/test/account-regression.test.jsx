@@ -176,7 +176,7 @@ describe('Account profile updates', () => {
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Phone number is already in use'
+      'This phone number is already in use. Use a different phone number.'
     );
     expect(phone).toHaveValue('5559876543');
     expect(showSuccessToast).not.toHaveBeenCalled();

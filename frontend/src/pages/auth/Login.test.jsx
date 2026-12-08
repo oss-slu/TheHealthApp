@@ -6,6 +6,7 @@ import {
   waitFor,
 } from '../../test/test-utils';
 import Login from './Login';
+import { mapApiError } from '../../utils/errorMapper';
 
 describe('Login', () => {
   let mockLogin;
@@ -170,24 +171,20 @@ describe('Login', () => {
       expect(screen.getByText(/please wait/i)).toBeInTheDocument();
     });
 
-    it('shows error message on login failure', async () => {
+    it.each([
+      [{ response: { status: 401, data: { error: { message: 'Incorrect username or password' } } } }, /incorrect username or password/i],
+      [{ response: { status: 503 } }, /server error/i],
+      [{ code: 'ERR_NETWORK' }, /network error/i],
+    ])('announces the appropriate login failure', async (error, message) => {
       const user = userEvent.setup();
-      mockLogin.mockRejectedValueOnce({
-        messageKey: 'errors:generic',
-        message: 'Invalid credentials',
-        status: 401,
-      });
+      mockLogin.mockRejectedValueOnce(mapApiError(error));
       renderLogin();
 
       await user.type(screen.getByLabelText(/username/i), 'john_doe');
       await user.type(screen.getByLabelText(/password/i), 'Password123');
       await user.click(screen.getByRole('button', { name: /login/i }));
 
-      await waitFor(() => {
-        // Error box appears with red styling
-        const errorBox = document.querySelector('.bg-red-50');
-        expect(errorBox).toBeInTheDocument();
-      });
+      expect(await screen.findByRole('alert')).toHaveTextContent(message);
     });
 
     it('calls onAuthSuccess after successful login', async () => {

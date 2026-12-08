@@ -4,7 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import PageShell from '../../components/PageShell';
 import { useAuth } from '../../hooks/useAuth';
 import { userHasValidHealthConsent } from '../../lib/consentConstants';
-import { showErrorToast } from '../../lib/toast';
+import { useAuthRequestError } from '../../hooks/useAuthRequestError';
 import {
   normalizeUsername,
   validatePassword,
@@ -15,6 +15,7 @@ import { parsePhoneNumber } from '../../utils/phoneFormatting';
 
 const Signup = ({ onAuthSuccess = () => {} }) => {
   const { t } = useTranslation(['auth', 'common', 'errors']);
+  const translateError = useAuthRequestError();
   const navigate = useNavigate();
   const { signup } = useAuth();
   const [form, setForm] = useState({
@@ -124,18 +125,7 @@ const Signup = ({ onAuthSuccess = () => {} }) => {
         navigate('/consent', { replace: true, state: { from: '/questionnaire' } });
       }
     } catch (err) {
-      const errCode = err.code || err.response?.data?.detail?.code;
-      if (errCode === 'DUPLICATE_USERNAME') {
-        setError(t('auth:errors.usernameInUse', 'Username is already in use'));
-      } else {
-        const messageKey = err.messageKey || 'errors:generic';
-        setError(t(messageKey, err.message || t('errors:generic')));
-      }
-
-      if (err.status >= 500) {
-        const messageKey = err.messageKey || 'errors:generic';
-        showErrorToast(messageKey, err.message);
-      }
+      setError(err);
     } finally {
       setIsSubmitting(false);
     }
@@ -152,11 +142,11 @@ const Signup = ({ onAuthSuccess = () => {} }) => {
             </Link>
           </div>
           {error && (
-            <div className="mb-4 rounded border border-red-300 bg-red-50 text-red-800 p-3">
-              {error}
+            <div role="alert" className="mb-4 rounded border border-red-300 bg-red-50 text-red-800 p-3">
+              {translateError(error)}
             </div>
           )}
-          <form className="space-y-6" onSubmit={onSubmit} noValidate>
+          <form className="space-y-6" onSubmit={onSubmit} aria-busy={isSubmitting} noValidate>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium mb-1" htmlFor="username">
@@ -259,7 +249,10 @@ const Signup = ({ onAuthSuccess = () => {} }) => {
                   aria-label={t('auth:countryCode', 'Country Code')}
                   name="countryCode"
                   value={countryCode}
-                  onChange={(e) => setCountryCode(e.target.value)}
+                  onChange={(event) => {
+                    setCountryCode(event.target.value);
+                    setError(null);
+                  }}
                   className="w-28 px-2 py-2 border rounded border-gray-300 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
                 >
                   <option value="+1">+1 (US)</option>
